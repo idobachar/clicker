@@ -3,7 +3,7 @@
 שני מוצרים:
 - **קליקר לאייפון**: ב-App Store, חינם. Bundle ID `com.idobachar.slideclicker`.
 - **קליקר למק**: אפליקציה בשורת התפריטים, ב-**Mac App Store** (חינם). רצה ב-App Sandbox ושולחת חיצים דרך הרשאת "שליטה במחשב" (`CGRequestPostEventAccess`), שמותרת ב-sandbox. Bundle ID `com.idobachar.slideclicker.mac`.
-  במקביל יש גם DMG חתום ומאושר (notarized) ב-[GitHub Releases](https://github.com/idobacharTAU/clicker/releases/latest), למי שמעדיף הורדה ישירה.
+  במקביל יש גם DMG חתום ומאושר (notarized) ב-[GitHub Releases](https://github.com/idobachar/clicker/releases/latest), למי שמעדיף הורדה ישירה.
 
 ## לפני הכול (פעם אחת)
 
