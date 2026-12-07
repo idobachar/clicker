@@ -4,13 +4,47 @@ import QuartzCore
 /// Draws the "laser" dot in a transparent, click-through window above everything
 /// (including full-screen Keynote / PowerPoint). It never moves the real mouse
 /// pointer, so it needs no extra permission and works inside the App Sandbox.
+///
+/// The dot is a bright core inside a colored glow with a thin ring, and leaves a short
+/// fading tail when it moves (the tail folds back into the dot when it stops).
 final class LaserOverlay {
+    enum Tint: String, CaseIterable, Identifiable {
+        case red, green, cyan, violet
+        var id: String { rawValue }
+
+        var color: NSColor {
+            switch self {
+            case .red: return NSColor(red: 1, green: 0.16, blue: 0.26, alpha: 1)
+            case .green: return NSColor(red: 0.22, green: 1, blue: 0.5, alpha: 1)
+            case .cyan: return NSColor(red: 0.22, green: 0.86, blue: 1, alpha: 1)
+            case .violet: return NSColor(red: 0.72, green: 0.46, blue: 1, alpha: 1)
+            }
+        }
+
+        var name: String {
+            switch self {
+            case .red: return "אדום"
+            case .green: return "ירוק"
+            case .cyan: return "תכלת"
+            case .violet: return "סגול"
+            }
+        }
+    }
+
     /// 0 = automatic (an external display if there is one, otherwise the main screen).
     var preferredDisplayID: CGDirectDisplayID = 0
+    var tint: Tint = .red { didSet { applyStyle() } }
+    /// 1 = normal; 0.75 small, 1.35 large.
+    var scale: CGFloat = 1 { didSet { applyStyle() } }
 
     private var window: NSPanel?
     private let dot = CALayer()
+    private let glow = CALayer()
+    private let ring = CALayer()
     private let core = CALayer()
+    private var trail: [CALayer] = []
+    private var trailTimer: Timer?
+    private var target = CGPoint.zero
     private var hideWork: DispatchWorkItem?
     private var visibleScreenID: CGDirectDisplayID?
     private(set) var isVisible = false
@@ -32,10 +66,12 @@ final class LaserOverlay {
         }
         let size = window.frame.size
         let point = CGPoint(x: min(max(x, 0), 1) * size.width, y: (1 - min(max(y, 0), 1)) * size.height)
+        target = point
 
         CATransaction.begin()
         CATransaction.setDisableActions(true)
         dot.position = point
+        if !isVisible { trail.forEach { $0.position = point } }
         CATransaction.commit()
 
         if !isVisible {
@@ -43,6 +79,8 @@ final class LaserOverlay {
             window.alphaValue = 0
             window.orderFrontRegardless()
             NSAnimationContext.runAnimationGroup { $0.duration = 0.12; window.animator().alphaValue = 1 }
+            popIn()
+            startTrail()
         }
         // If the iPhone goes quiet (connection lost, app closed), hide the dot by itself.
         hideWork?.cancel()
@@ -56,10 +94,21 @@ final class LaserOverlay {
         hideWork = nil
         guard isVisible, let window else { return }
         isVisible = false
-        NSAnimationContext.runAnimationGroup({ $0.duration = 0.15; window.animator().alphaValue = 0 }) { [weak self] in
+        NSAnimationContext.runAnimationGroup({ $0.duration = 0.18; window.animator().alphaValue = 0 }) { [weak self] in
             guard let self, !self.isVisible else { return }
             window.orderOut(nil)
+            self.trailTimer?.invalidate()
+            self.trailTimer = nil
         }
+    }
+
+    /// Shows the dot in the middle of the screen for a moment (preview after changing the style).
+    func preview() {
+        show(x: 0.5, y: 0.5)
+        hideWork?.cancel()
+        let work = DispatchWorkItem { [weak self] in self?.hide() }
+        hideWork = work
+        DispatchQueue.main.asyncAfter(deadline: .now() + 1.2, execute: work)
     }
 
     // MARK: Screens
@@ -80,6 +129,49 @@ final class LaserOverlay {
         return NSScreen.main ?? screens.first
     }
 
+    // MARK: Animation
+
+    private func popIn() {
+        let pop = CABasicAnimation(keyPath: "transform.scale")
+        pop.fromValue = 0.3
+        pop.toValue = 1
+        pop.duration = 0.22
+        pop.timingFunction = CAMediaTimingFunction(controlPoints: 0.2, 1.4, 0.4, 1)
+        dot.add(pop, forKey: "pop")
+
+        let flare = CABasicAnimation(keyPath: "transform.scale")
+        flare.fromValue = 1
+        flare.toValue = 2.6
+        let fade = CABasicAnimation(keyPath: "opacity")
+        fade.fromValue = 0.9
+        fade.toValue = 0
+        let group = CAAnimationGroup()
+        group.animations = [flare, fade]
+        group.duration = 0.45
+        group.timingFunction = CAMediaTimingFunction(name: .easeOut)
+        ring.add(group, forKey: "flare")
+    }
+
+    /// Each tail segment chases the one in front of it, so the tail folds in when the dot stops.
+    private func startTrail() {
+        trailTimer?.invalidate()
+        let timer = Timer(timeInterval: 1.0 / 60, repeats: true) { [weak self] _ in
+            guard let self else { return }
+            CATransaction.begin()
+            CATransaction.setDisableActions(true)
+            var leader = self.target
+            for layer in self.trail {
+                let p = layer.position
+                let next = CGPoint(x: p.x + (leader.x - p.x) * 0.55, y: p.y + (leader.y - p.y) * 0.55)
+                layer.position = next
+                leader = next
+            }
+            CATransaction.commit()
+        }
+        RunLoop.main.add(timer, forMode: .common)
+        trailTimer = timer
+    }
+
     // MARK: Window
 
     private func makeWindow() -> NSPanel {
@@ -98,25 +190,65 @@ final class LaserOverlay {
         view.wantsLayer = true
         panel.contentView = view
 
-        let red = NSColor(red: 1, green: 0.12, blue: 0.1, alpha: 1).cgColor
-        let diameter: CGFloat = 26
-        dot.bounds = CGRect(x: 0, y: 0, width: diameter, height: diameter)
-        dot.cornerRadius = diameter / 2
-        dot.backgroundColor = red.copy(alpha: 0.85)
-        dot.shadowColor = red
-        dot.shadowOpacity = 1
-        dot.shadowRadius = 14
-        dot.shadowOffset = .zero
-
-        let coreSize: CGFloat = 10
-        core.bounds = CGRect(x: 0, y: 0, width: coreSize, height: coreSize)
-        core.cornerRadius = coreSize / 2
-        core.position = CGPoint(x: diameter / 2, y: diameter / 2)
-        core.backgroundColor = NSColor(red: 1, green: 0.85, blue: 0.8, alpha: 1).cgColor
+        trail = (0..<10).map { _ in CALayer() }
+        trail.reversed().forEach { view.layer?.addSublayer($0) }
+        dot.addSublayer(glow)
+        dot.addSublayer(ring)
         dot.addSublayer(core)
         view.layer?.addSublayer(dot)
+        applyStyle()
 
         window = panel
         return panel
+    }
+
+    private func applyStyle() {
+        let color = tint.color.cgColor
+        let d = 26 * scale
+        CATransaction.begin()
+        CATransaction.setDisableActions(true)
+
+        dot.bounds = CGRect(x: 0, y: 0, width: d, height: d)
+        let center = CGPoint(x: d / 2, y: d / 2)
+
+        glow.bounds = dot.bounds
+        glow.position = center
+        glow.cornerRadius = d / 2
+        glow.backgroundColor = color.copy(alpha: 0.75)
+        glow.shadowColor = color
+        glow.shadowOpacity = 1
+        glow.shadowRadius = 16 * scale
+        glow.shadowOffset = .zero
+
+        let ringSize = d * 1.55
+        ring.bounds = CGRect(x: 0, y: 0, width: ringSize, height: ringSize)
+        ring.position = center
+        ring.cornerRadius = ringSize / 2
+        ring.borderWidth = 1.5
+        ring.borderColor = color.copy(alpha: 0.55)
+        ring.backgroundColor = nil
+
+        let c = d * 0.38
+        core.bounds = CGRect(x: 0, y: 0, width: c, height: c)
+        core.position = center
+        core.cornerRadius = c / 2
+        core.backgroundColor = NSColor.white.cgColor
+        core.shadowColor = NSColor.white.cgColor
+        core.shadowOpacity = 0.9
+        core.shadowRadius = 3
+        core.shadowOffset = .zero
+
+        for (i, layer) in trail.enumerated() {
+            let f = 1 - CGFloat(i + 1) / CGFloat(trail.count + 1)
+            let s = d * (0.35 + 0.5 * f)
+            layer.bounds = CGRect(x: 0, y: 0, width: s, height: s)
+            layer.cornerRadius = s / 2
+            layer.backgroundColor = color.copy(alpha: 0.5 * f)
+            layer.shadowColor = color
+            layer.shadowOpacity = Float(0.8 * f)
+            layer.shadowRadius = 8 * scale
+            layer.shadowOffset = .zero
+        }
+        CATransaction.commit()
     }
 }

@@ -17,8 +17,10 @@
 		74B8A4571FB5C29FD40D4055 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = F2EA59581D24D2C0D63D3CA4 /* Assets.xcassets */; };
 		7B1F2418A34A98D18B047273 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = C3A786F1D5CB2C33533A14A2 /* PrivacyInfo.xcprivacy */; };
 		7FEA2A6CBB32057E10951A80 /* MacClickerApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = B0B5ED6D5EF7B36E2CC63FD1 /* MacClickerApp.swift */; };
+		8641E102F4CC64B26101F04F /* Theme.swift in Sources */ = {isa = PBXBuildFile; fileRef = 517D95DE7DC70652BD3A6FF8 /* Theme.swift */; };
 		87A7CBF647428A7FB92BD683 /* ClickerClient.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA6C6F67E6BF2D8BC3351DA4 /* ClickerClient.swift */; };
 		8AD687700E160BAA7C144013 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = E16EEE3F42930994D1D9196F /* Assets.xcassets */; };
+		A2ECE97ED84188E01B7F83BD /* Theme.swift in Sources */ = {isa = PBXBuildFile; fileRef = 517D95DE7DC70652BD3A6FF8 /* Theme.swift */; };
 		A614794E9A51AEDB0681832A /* ClickerServer.swift in Sources */ = {isa = PBXBuildFile; fileRef = 42079C50911B3C508050978F /* ClickerServer.swift */; };
 		B84849CE789D759570500653 /* LaserOverlay.swift in Sources */ = {isa = PBXBuildFile; fileRef = 97C89AA9E7140C8E9E69FCE2 /* LaserOverlay.swift */; };
 		BDF3DB494826FAADFC4DA72B /* VolumeButtons.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4269AB50743472EA4C975CCF /* VolumeButtons.swift */; };
@@ -31,6 +33,7 @@
 		414DC2F6ABB8D32A23BA2A9A /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
 		42079C50911B3C508050978F /* ClickerServer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ClickerServer.swift; sourceTree = "<group>"; };
 		4269AB50743472EA4C975CCF /* VolumeButtons.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VolumeButtons.swift; sourceTree = "<group>"; };
+		517D95DE7DC70652BD3A6FF8 /* Theme.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Theme.swift; sourceTree = "<group>"; };
 		5DECD405CF1717AF19031F29 /* LaserMath.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LaserMath.swift; sourceTree = "<group>"; };
 		63281710E495ED11C11CF294 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
 		69E3796339939980910055CF /* ClickerProtocol.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ClickerProtocol.swift; sourceTree = "<group>"; };
@@ -51,6 +54,7 @@
 			isa = PBXGroup;
 			children = (
 				69E3796339939980910055CF /* ClickerProtocol.swift */,
+				517D95DE7DC70652BD3A6FF8 /* Theme.swift */,
 			);
 			path = Shared;
 			sourceTree = "<group>";
@@ -212,6 +216,7 @@
 				A614794E9A51AEDB0681832A /* ClickerServer.swift in Sources */,
 				B84849CE789D759570500653 /* LaserOverlay.swift in Sources */,
 				7FEA2A6CBB32057E10951A80 /* MacClickerApp.swift in Sources */,
+				8641E102F4CC64B26101F04F /* Theme.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -225,6 +230,7 @@
 				721DB025478AC1DCCB30D925 /* LaserMath.swift in Sources */,
 				23C5098CA18415AB3D35CDF1 /* LaserPointer.swift in Sources */,
 				60390903FE41580C42FDBCFF /* SlideClickerApp.swift in Sources */,
+				A2ECE97ED84188E01B7F83BD /* Theme.swift in Sources */,
 				BDF3DB494826FAADFC4DA72B /* VolumeButtons.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
@@ -267,7 +273,7 @@
 				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
 				CODE_SIGN_STYLE = Automatic;
 				COPY_PHASE_STRIP = NO;
-				CURRENT_PROJECT_VERSION = 3;
+				CURRENT_PROJECT_VERSION = 4;
 				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
 				DEVELOPMENT_TEAM = 6R6WU3R8XA;
 				ENABLE_NS_ASSERTIONS = NO;
@@ -382,7 +388,7 @@
 				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
 				CODE_SIGN_STYLE = Automatic;
 				COPY_PHASE_STRIP = NO;
-				CURRENT_PROJECT_VERSION = 3;
+				CURRENT_PROJECT_VERSION = 4;
 				DEBUG_INFORMATION_FORMAT = dwarf;
 				DEVELOPMENT_TEAM = 6R6WU3R8XA;
 				ENABLE_STRICT_OBJC_MSGSEND = YES;

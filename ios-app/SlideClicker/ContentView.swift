@@ -25,13 +25,15 @@ struct ContentView: View {
     @State private var pocketMode = false
     @State private var savedBrightness: CGFloat?
     @State private var showSettings = false
+    @State private var talkStart: Date?
 
     private let haptic = UIImpactFeedbackGenerator(style: .medium)
     private let warningHaptic = UINotificationFeedbackGenerator()
 
     var body: some View {
         ZStack {
-            Color.black.ignoresSafeArea()
+            AuroraBackground(first: showsLaser && laser.isPointing ? Theme.laser : .indigo)
+                .animation(.easeInOut(duration: 0.6), value: laser.isPointing)
 
             switch client.status {
             case .searching, .chooseMac, .noPermission:
@@ -64,6 +66,14 @@ struct ContentView: View {
             laser.send = { [weak client] line in client?.sendLaser(line) }
             configureLaser()
             updateArming()
+            #if DEBUG
+            if UserDefaults.standard.bool(forKey: "demoPointing") {
+                DispatchQueue.main.asyncAfter(deadline: .now() + 3) { laser.begin() }
+            }
+            if UserDefaults.standard.bool(forKey: "demoTimer") {
+                talkStart = Date().addingTimeInterval(-754); commandCount = 14
+            }
+            #endif
         }
         .onChange(of: scenePhase) { _, phase in
             switch phase {
@@ -112,61 +122,153 @@ struct ContentView: View {
     // MARK: Main clicker screen
 
     private var clicker: some View {
-        VStack(spacing: 16) {
+        VStack(spacing: 14) {
             statusBar
-            Spacer(minLength: 0)
-            Text("\(commandCount)")
-                .font(.system(size: 44, weight: .heavy, design: .rounded))
-                .monospacedDigit()
-                .foregroundStyle(.secondary)
-                .scaleEffect(flash ? 1.12 : 1)
-                .animation(.spring(duration: 0.2), value: flash)
-                .accessibilityLabel("\(commandCount) פקודות נשלחו")
-            if showsLaser {
-                bigButton(title: "הבא", icon: "chevron.right", color: .green, height: 200) { fire("next") }
-                HStack(spacing: 12) {
-                    bigButton(title: "הקודם", icon: "chevron.left", color: .orange, height: 120, fontSize: 26) { fire("prev") }
-                    laserButton
-                }
-            } else {
-                bigButton(title: "הבא", icon: "chevron.right", color: .green, height: 220) { fire("next") }
-                bigButton(title: "הקודם", icon: "chevron.left", color: .orange, height: 110) { fire("prev") }
+            hud
+                .frame(maxWidth: .infinity)
+                .frame(height: 150)
+            nextPad
+            HStack(spacing: 14) {
+                prevPad
+                if showsLaser { laserTrigger }
             }
-            HStack {
-                Button { enterPocketMode() } label: {
-                    Label("מצב כיס", systemImage: "moon.fill")
-                        .frame(maxWidth: .infinity, minHeight: 44)
-                }
-                .buttonStyle(.bordered)
-                .tint(.indigo)
-            }
-            Text(hint)
-                .font(.caption)
-                .foregroundStyle(.secondary)
-                .multilineTextAlignment(.center)
+            .frame(height: 128)
+            footer
         }
-        .padding(20)
+        .padding(.horizontal, 18)
+        .padding(.top, 6)
+        .padding(.bottom, 10)
     }
 
     private var statusBar: some View {
         HStack(spacing: 10) {
-            Circle().fill(isConnected ? Color.green : .yellow).frame(width: 12, height: 12)
-            VStack(alignment: .leading, spacing: 2) {
-                Text(statusTitle).font(.headline).lineLimit(1)
-                if volumeButtonsEnabled && isConnected {
-                    Text(volume.isArmed ? "כפתורי הווליום מעבירים שקופיות" : "כפתורי הווליום רגילים")
-                        .font(.caption).foregroundStyle(.secondary)
+            HStack(spacing: 6) {
+                PulseDot(color: isConnected ? Theme.green : Theme.amber)
+                VStack(alignment: .leading, spacing: 0) {
+                    Text(statusTitle)
+                        .font(.subheadline.weight(.semibold))
+                        .lineLimit(1)
+                    Text(statusSubtitle)
+                        .font(.caption2)
+                        .foregroundStyle(.secondary)
+                        .lineLimit(1)
                 }
             }
-            Spacer()
-            if !isConnected { ProgressView().tint(.white) }
+            .padding(.leading, 6)
+            .padding(.trailing, 16)
+            .frame(height: 48)
+            .glassCapsule()
+            Spacer(minLength: 0)
             Button { showSettings = true } label: {
-                Image(systemName: "gearshape.fill").font(.title2)
+                Image(systemName: "gearshape.fill")
+                    .font(.system(size: 19, weight: .medium))
+                    .frame(width: 48, height: 48)
+                    .glassCircle(interactive: true)
             }
+            .buttonStyle(.plain)
             .accessibilityLabel("הגדרות")
         }
-        .padding(14)
-        .background((isConnected ? Color.green : .yellow).opacity(0.15), in: RoundedRectangle(cornerRadius: 18))
+    }
+
+    // MARK: HUD (timer, or the live laser preview)
+
+    @ViewBuilder
+    private var hud: some View {
+        if laser.isPointing {
+            LaserPreview(position: laser.position, aspect: client.screenAspect)
+                .transition(.opacity.combined(with: .scale(scale: 0.96)))
+        } else {
+            sessionHUD
+                .transition(.opacity)
+        }
+    }
+
+    private var sessionHUD: some View {
+        TimelineView(.periodic(from: .now, by: 1)) { context in
+            VStack(spacing: 4) {
+                Text(isConnected ? (talkStart == nil ? "מוכן להתחיל" : "זמן מצגת") : "מתחבר...")
+                    .font(.footnote.weight(.semibold))
+                    .foregroundStyle(.secondary)
+                Text(elapsedText(at: context.date))
+                    .font(.system(size: 72, weight: .thin, design: .rounded))
+                    .monospacedDigit()
+                    .contentTransition(.numericText())
+                    .environment(\.layoutDirection, .leftToRight)
+                Text("\(commandCount) מעברים")
+                    .font(.footnote.weight(.medium))
+                    .foregroundStyle(.secondary)
+                    .contentTransition(.numericText())
+                    .scaleEffect(flash ? 1.06 : 1)
+                    .animation(.spring(duration: 0.25), value: flash)
+            }
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+        }
+        .contentShape(Rectangle())
+        .onLongPressGesture(minimumDuration: 0.6) {
+            withAnimation { talkStart = nil; commandCount = 0 }
+            haptic.impactOccurred()
+        }
+        .accessibilityElement(children: .combine)
+        .accessibilityHint("לחיצה ארוכה מאפסת את הטיימר")
+    }
+
+    private func elapsedText(at date: Date) -> String {
+        let seconds = Int(talkStart.map { date.timeIntervalSince($0) } ?? 0)
+        let h = seconds / 3600, m = seconds / 60 % 60, s = seconds % 60
+        return h > 0 ? String(format: "%d:%02d:%02d", h, m, s) : String(format: "%02d:%02d", m, s)
+    }
+
+    // MARK: Pads
+
+    private var nextPad: some View {
+        Button { fire("next") } label: {
+            VStack(spacing: 8) {
+                Image(systemName: "chevron.forward")
+                    .font(.system(size: 56, weight: .medium))
+                Text("הבא")
+                    .font(.title.weight(.semibold))
+            }
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(GlassPadStyle(tint: Theme.accent, strength: 0.55, radius: 38))
+        .disabled(!isConnected)
+        .accessibilityLabel("השקופית הבאה")
+    }
+
+    private var prevPad: some View {
+        Button { fire("prev") } label: {
+            VStack(spacing: 6) {
+                Image(systemName: "chevron.backward")
+                    .font(.system(size: 28, weight: .medium))
+                Text("הקודם")
+                    .font(.headline)
+            }
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(GlassPadStyle(tint: nil, radius: 32))
+        .disabled(!isConnected)
+        .accessibilityLabel("השקופית הקודמת")
+    }
+
+    private var footer: some View {
+        VStack(spacing: 8) {
+            Button { enterPocketMode() } label: {
+                Label("מצב כיס", systemImage: "moon.fill")
+                    .font(.subheadline.weight(.semibold))
+                    .padding(.horizontal, 18)
+                    .frame(height: 40)
+                    .glassCapsule(interactive: true)
+            }
+            .buttonStyle(.plain)
+            Text(hint)
+                .font(.caption)
+                .foregroundStyle(.secondary)
+                .multilineTextAlignment(.center)
+                .lineLimit(2)
+                .frame(minHeight: 30)
+        }
     }
 
     // MARK: Laser pointer
@@ -174,40 +276,41 @@ struct ContentView: View {
     private var showsLaser: Bool { client.laserSupported && laser.isAvailable }
 
     /// Hold to show the dot on the Mac, move the phone to move it, let go to hide it.
-    private var laserButton: some View {
-        VStack(spacing: 6) {
-            Image(systemName: laser.isPointing ? "smallcircle.filled.circle.fill" : "smallcircle.filled.circle")
-                .font(.system(size: 30, weight: .bold))
-            Text(laser.isPointing ? "מצביע..." : "לייזר")
-                .font(.system(size: 22, weight: .bold))
-            Text("להחזיק ולהזיז")
+    private var laserTrigger: some View {
+        let on = laser.isPointing
+        return VStack(spacing: 6) {
+            ZStack {
+                Circle().stroke(.white.opacity(on ? 0.9 : 0.5), lineWidth: 2).frame(width: 34, height: 34)
+                Circle().fill(on ? .white : Theme.laser).frame(width: 12, height: 12)
+            }
+            .scaleEffect(on ? 1.12 : 1)
+            .frame(height: 40)
+            Text(on ? "מצביע" : "לייזר")
+                .font(.headline)
+            Text("להחזיק ולכוון")
                 .font(.caption2)
-                .opacity(0.8)
+                .foregroundStyle(.white.opacity(0.65))
         }
         .foregroundStyle(.white)
-        .frame(maxWidth: .infinity, minHeight: 133)
-        .background(
-            RoundedRectangle(cornerRadius: 28)
-                .fill(Color.red.opacity(laser.isPointing ? 1 : 0.75))
-                .shadow(color: .red.opacity(laser.isPointing ? 0.8 : 0), radius: 16)
-        )
-        .scaleEffect(laser.isPointing ? 0.97 : 1)
-        .animation(.easeOut(duration: 0.12), value: laser.isPointing)
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .glass(radius: 32, tint: Theme.laser, strength: on ? 0.75 : 0.35, interactive: true)
+        .scaleEffect(on ? 0.97 : 1)
+        .animation(.spring(duration: 0.25, bounce: 0.35), value: on)
         .opacity(isConnected ? 1 : 0.4)
-        .contentShape(Rectangle())
+        .contentShape(RoundedRectangle(cornerRadius: 32, style: .continuous))
         .gesture(
             DragGesture(minimumDistance: 0)
                 .onChanged { _ in
                     guard isConnected, !laser.isPointing else { return }
-                    laser.begin()
+                    withAnimation(.spring(duration: 0.3)) { laser.begin() }
                     haptic.impactOccurred()
                     haptic.prepare()
                 }
-                .onEnded { _ in laser.end() }
+                .onEnded { _ in withAnimation(.easeOut(duration: 0.2)) { laser.end() } }
         )
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("מצביע לייזר")
-        .accessibilityHint("להחזיק ולהזיז את האייפון כדי להזיז נקודה אדומה על המסך של המק")
+        .accessibilityHint("להחזיק ולהזיז את האייפון כדי להזיז נקודה על המסך של המק")
         .accessibilityAddTraits(.isButton)
     }
 
@@ -227,27 +330,15 @@ struct ContentView: View {
     }
 
     private var hint: String {
+        if !isConnected { return "מחפש את המק..." }
         if showsLaser {
             return laser.isPointing
-                ? "מזיזים את האייפון, הנקודה זזה על המסך"
-                : "מכוונים את ראש האייפון אל המסך ומחזיקים את \"לייזר\""
+                ? "מזיזים את האייפון והנקודה זזה על המסך. עוזבים כדי להסתיר"
+                : "מכוונים את ראש האייפון למסך ומחזיקים את \"לייזר\""
         }
         return volumeButtonsEnabled
             ? "אפשר גם בכפתורי הווליום: למעלה = הבא, למטה = הקודם"
-            : "פותחים את המצגת במק, נכנסים למסך מלא ולוחצים עליה פעם אחת"
-    }
-
-    private func bigButton(title: String, icon: String, color: Color, height: CGFloat, fontSize: CGFloat = 36,
-                           action: @escaping () -> Void) -> some View {
-        Button(action: action) {
-            Label(title, systemImage: icon)
-                .font(.system(size: fontSize, weight: .bold))
-                .frame(maxWidth: .infinity, minHeight: height)
-        }
-        .buttonStyle(.borderedProminent)
-        .buttonBorderShape(.roundedRectangle(radius: 28))
-        .tint(color)
-        .disabled(!isConnected)
+            : "במק: מסך מלא במצגת ולחיצה אחת בתוכה"
     }
 
     // MARK: Settings
@@ -317,6 +408,7 @@ struct ContentView: View {
         }
         .environment(\.layoutDirection, .rightToLeft)
         .preferredColorScheme(.dark)
+        .tint(Theme.accent)
     }
 
     // MARK: Pocket mode
@@ -331,7 +423,7 @@ struct ContentView: View {
                 Text("\(commandCount)")
                     .font(.system(size: 40, weight: .heavy, design: .rounded))
                     .monospacedDigit()
-                Circle().fill((isConnected ? Color.green : .yellow).opacity(0.35)).frame(width: 10, height: 10)
+                Circle().fill((isConnected ? Theme.green : Theme.amber).opacity(0.35)).frame(width: 10, height: 10)
                 Text(volumeButtonsEnabled
                      ? "לחיצה ארוכה ליציאה"
                      : "הקשה = הבא · החלקה = הקודם\nלחיצה ארוכה ליציאה")
@@ -400,7 +492,8 @@ struct ContentView: View {
 
     private func fire(_ command: String) {
         if client.send(command) {
-            commandCount += 1
+            if talkStart == nil { talkStart = Date() }
+            withAnimation { commandCount += 1 }
             haptic.impactOccurred()
             haptic.prepare()
             flash.toggle()
@@ -414,12 +507,82 @@ struct ContentView: View {
         return false
     }
 
+    private var statusSubtitle: String {
+        switch client.status {
+        case .connected:
+            if volumeButtonsEnabled { return volume.isArmed ? "מחובר · כפתורי הווליום פעילים" : "מחובר" }
+            return "מחובר ומוכן"
+        default: return "רגע..."
+        }
+    }
+
     private var statusTitle: String {
         switch client.status {
-        case let .connected(name): return "מחובר ל-\(name)"
-        case let .connecting(name): return "מתחבר ל-\(name)..."
-        default: return "מחפש..."
+        case let .connected(name): return name
+        case let .connecting(name): return "מתחבר ל-\(name)"
+        default: return "מחפש מק"
         }
+    }
+}
+
+// MARK: - Live laser preview
+
+/// A small glass copy of the Mac's screen with the dot where it is right now.
+struct LaserPreview: View {
+    let position: CGPoint?
+    let aspect: Double
+
+    var body: some View {
+        GeometryReader { geo in
+            let height = geo.size.height
+            let width = min(geo.size.width, height * aspect)
+            let frame = CGSize(width: width, height: width / aspect)
+            ZStack {
+                if let p = position {
+                    let point = CGPoint(x: p.x * frame.width, y: p.y * frame.height)
+                    Circle()
+                        .fill(RadialGradient(colors: [Theme.laser.opacity(0.7), .clear], center: .center,
+                                             startRadius: 0, endRadius: 22))
+                        .frame(width: 44, height: 44)
+                        .position(point)
+                    Circle()
+                        .fill(.white)
+                        .frame(width: 9, height: 9)
+                        .position(point)
+                } else {
+                    ProgressView()
+                }
+            }
+            .frame(width: frame.width, height: frame.height)
+            .glass(radius: 18)
+            .position(x: geo.size.width / 2, y: geo.size.height / 2)
+            .environment(\.layoutDirection, .leftToRight)
+        }
+        .accessibilityLabel("תצוגה חיה של מיקום הנקודה על המסך")
+    }
+}
+
+/// Rings that keep expanding outwards, like a radar looking for the Mac.
+struct RadarSearch: View {
+    var color: Color = Theme.accent
+    var symbol = "laptopcomputer"
+    @State private var animate = false
+
+    var body: some View {
+        ZStack {
+            ForEach(0..<3) { i in
+                Circle()
+                    .stroke(color.opacity(animate ? 0 : 0.5), lineWidth: 1.5)
+                    .scaleEffect(animate ? 1 : 0.35)
+                    .animation(.easeOut(duration: 2.6).repeatForever(autoreverses: false).delay(Double(i) * 0.85), value: animate)
+            }
+            Image(systemName: symbol)
+                .font(.system(size: 36, weight: .regular))
+                .frame(width: 96, height: 96)
+                .glassCircle(tint: color, strength: 0.3)
+        }
+        .frame(width: 220, height: 220)
+        .onAppear { animate = true }
     }
 }
 
@@ -429,48 +592,67 @@ struct MacPickerView: View {
     @ObservedObject var client: ClickerClient
 
     var body: some View {
-        VStack(spacing: 24) {
-            Spacer()
-            Image(systemName: "laptopcomputer.and.iphone")
-                .font(.system(size: 64))
-                .foregroundStyle(.tint)
-            Text("בחירת מק").font(.largeTitle.bold())
+        VStack(spacing: 22) {
+            Spacer(minLength: 20)
+            RadarSearch(color: client.status == .noPermission ? Theme.amber : Theme.accent)
 
             if client.status == .noPermission {
-                VStack(spacing: 12) {
-                    Text("לאפליקציה אין גישה לרשת המקומית, ולכן היא לא יכולה למצוא את המק.")
+                VStack(spacing: 14) {
+                    Text("צריך גישה לרשת המקומית")
+                        .font(.system(size: 26, weight: .bold))
+                    Text("בלי ההרשאה הזו האייפון לא יכול למצוא את המק.\nהגדרות ← פרטיות ואבטחה ← רשת מקומית ← \"קליקר\"")
+                        .font(.system(size: 15))
+                        .foregroundStyle(.white.opacity(0.6))
                         .multilineTextAlignment(.center)
-                    Text("הגדרות ← פרטיות ואבטחה ← רשת מקומית ← להפעיל את \"קליקר\"")
-                        .font(.callout).foregroundStyle(.secondary).multilineTextAlignment(.center)
-                    Button("פתיחת ההגדרות") {
+                    Button {
                         if let url = URL(string: UIApplication.openSettingsURLString) { UIApplication.shared.open(url) }
+                    } label: {
+                        Text("פתיחת ההגדרות")
+                            .font(.system(size: 17, weight: .semibold))
+                            .frame(maxWidth: .infinity, minHeight: 54)
                     }
-                    .buttonStyle(.borderedProminent)
+                    .buttonStyle(GlassPadStyle(tint: Theme.amber, strength: 0.5, radius: 27))
                 }
             } else if client.macs.isEmpty {
                 VStack(spacing: 12) {
-                    ProgressView().tint(.white)
-                    Text("מחפש מק עם אפליקציית קליקר...")
-                    Text("צריך להתקין במק את \"קליקר למק\" (חינם) ולהפעיל אותו. האייפון והמק צריכים להיות על אותה רשת Wi‑Fi.")
-                        .font(.callout).foregroundStyle(.secondary).multilineTextAlignment(.center)
-                    Link("להורדה: \(AppLinks.macDownloadLabel)", destination: AppLinks.macDownload)
-                        .font(.callout)
+                    Text("מחפש את המק שלך")
+                        .font(.system(size: 26, weight: .bold))
+                    Text("פותחים במק את אפליקציית \"קליקר\" (חינם).\nהאייפון והמק צריכים להיות על אותה רשת Wi‑Fi.")
+                        .font(.system(size: 15))
+                        .foregroundStyle(.white.opacity(0.6))
+                        .multilineTextAlignment(.center)
+                    Link(destination: AppLinks.macDownload) {
+                        Label("אין לך עדיין? להורדה למק", systemImage: "arrow.down.circle")
+                            .font(.system(size: 15, weight: .semibold))
+                            .padding(.horizontal, 18)
+                            .frame(height: 42)
+                            .glassCapsule(interactive: true)
+                    }
+                    .padding(.top, 6)
                 }
             } else {
-                VStack(spacing: 12) {
+                VStack(spacing: 10) {
+                    Text("בוחרים מק")
+                        .font(.system(size: 26, weight: .bold))
+                        .padding(.bottom, 6)
                     ForEach(client.macs) { mac in
                         Button { client.choose(mac) } label: {
-                            HStack {
+                            HStack(spacing: 14) {
                                 Image(systemName: "laptopcomputer")
-                                Text(mac.name).lineLimit(1)
+                                    .font(.system(size: 20))
+                                    .frame(width: 46, height: 46)
+                                    .glassCircle(tint: Theme.accent, strength: 0.4)
+                                VStack(alignment: .leading, spacing: 2) {
+                                    Text(mac.name).font(.system(size: 17, weight: .semibold)).lineLimit(1)
+                                    Text(mac.isPaired ? "מוכר · מתחבר אוטומטית" : "חדש · צריך קוד מהמק")
+                                        .font(.system(size: 12))
+                                        .foregroundStyle(mac.isPaired ? Theme.green : .white.opacity(0.5))
+                                }
                                 Spacer()
-                                if mac.isPaired { Image(systemName: "checkmark.seal.fill").foregroundStyle(.green) }
-                                Image(systemName: "chevron.left").foregroundStyle(.secondary)
+                                Image(systemName: "chevron.forward").foregroundStyle(.white.opacity(0.4))
                             }
-                            .font(.title3)
-                            .padding()
-                            .frame(maxWidth: .infinity)
-                            .background(.white.opacity(0.08), in: RoundedRectangle(cornerRadius: 16))
+                            .padding(12)
+                            .glass(radius: 26, interactive: true)
                         }
                         .buttonStyle(.plain)
                     }
@@ -492,37 +674,72 @@ struct CodeEntryView: View {
     @FocusState private var focused: Bool
 
     var body: some View {
-        VStack(spacing: 20) {
-            Spacer()
-            Image(systemName: "lock.shield").font(.system(size: 56)).foregroundStyle(.tint)
-            Text("חיבור ל-\(macName)").font(.title.bold()).multilineTextAlignment(.center)
-            Text("הקלידו את הקוד בן \(ClickerProtocol.codeLength) הספרות שמופיע במק, בחלון של קליקר או בתפריט העליון.")
-                .multilineTextAlignment(.center)
-                .foregroundStyle(.secondary)
-            TextField("000000", text: $code)
-                .keyboardType(.numberPad)
-                .textContentType(.oneTimeCode)
-                .font(.system(size: 40, weight: .bold, design: .monospaced))
-                .multilineTextAlignment(.center)
-                .environment(\.layoutDirection, .leftToRight)
-                .focused($focused)
-                .padding()
-                .background(.white.opacity(0.08), in: RoundedRectangle(cornerRadius: 16))
-                .onChange(of: code) { _, newValue in
-                    let digits = String(newValue.filter(\.isNumber).prefix(ClickerProtocol.codeLength))
-                    if digits != newValue { code = digits }
-                    if digits.count == ClickerProtocol.codeLength { client.submitCode(digits) }
-                }
+        VStack(spacing: 22) {
+            Spacer(minLength: 20)
+            Image(systemName: "lock.shield")
+                .font(.system(size: 36))
+                .frame(width: 96, height: 96)
+                .glassCircle(tint: Theme.secondary, strength: 0.35)
+            VStack(spacing: 8) {
+                Text("חיבור אל")
+                    .font(.system(size: 14, weight: .semibold))
+                    .foregroundStyle(.white.opacity(0.5))
+                Text(macName)
+                    .font(.system(size: 26, weight: .bold))
+                    .multilineTextAlignment(.center)
+                    .lineLimit(2)
+                Text("מקלידים את הקוד שמופיע בחלון של קליקר במק")
+                    .font(.system(size: 15))
+                    .foregroundStyle(.white.opacity(0.6))
+                    .multilineTextAlignment(.center)
+            }
+            digitBoxes
+                .onTapGesture { focused = true }
             if let error = client.pairingError {
-                Text(error).foregroundStyle(.red).multilineTextAlignment(.center)
+                Label(error, systemImage: "exclamationmark.triangle.fill")
+                    .font(.system(size: 14, weight: .medium))
+                    .foregroundStyle(Theme.laser)
+                    .multilineTextAlignment(.center)
             }
             Button("מק אחר") { client.showMacList() }
+                .font(.system(size: 15, weight: .semibold))
+                .foregroundStyle(.white.opacity(0.7))
             Spacer()
             Spacer()
         }
         .padding(24)
         .onAppear { focused = true }
         .onChange(of: client.pairingError) { _, error in if error != nil { code = "" } }
+    }
+
+    private var digitBoxes: some View {
+        let digits = Array(code)
+        return ZStack {
+            // The real input, invisible; the boxes only show what was typed.
+            TextField("", text: $code)
+                .keyboardType(.numberPad)
+                .textContentType(.oneTimeCode)
+                .focused($focused)
+                .opacity(0.02)
+                .onChange(of: code) { _, newValue in
+                    let clean = String(newValue.filter(\.isNumber).prefix(ClickerProtocol.codeLength))
+                    if clean != newValue { code = clean }
+                    if clean.count == ClickerProtocol.codeLength { client.submitCode(clean) }
+                }
+            HStack(spacing: 8) {
+                ForEach(0..<ClickerProtocol.codeLength, id: \.self) { i in
+                    let active = focused && i == min(digits.count, ClickerProtocol.codeLength - 1)
+                    Text(i < digits.count ? String(digits[i]) : "")
+                        .font(.system(size: 30, weight: .semibold, design: .rounded))
+                        .frame(width: 46, height: 60)
+                        .glass(radius: 14, tint: active ? Theme.accent : nil, strength: 0.4)
+                        .animation(.easeOut(duration: 0.15), value: active)
+                    if i == ClickerProtocol.codeLength / 2 - 1 { Spacer().frame(width: 6) }
+                }
+            }
+            .allowsHitTesting(false)
+        }
+        .environment(\.layoutDirection, .leftToRight)
     }
 }
 

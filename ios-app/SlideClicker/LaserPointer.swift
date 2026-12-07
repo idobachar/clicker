@@ -16,6 +16,8 @@ import simd
 final class LaserPointer: ObservableObject {
     @Published private(set) var isPointing = false
     @Published private(set) var isCalibrated = false
+    /// Where the dot is on the Mac's screen (0…1 from the top-left), for the on-phone preview.
+    @Published private(set) var position: CGPoint?
     let isAvailable: Bool
 
     /// Sends one protocol line. Called on a background queue.
@@ -76,6 +78,9 @@ final class LaserPointer: ObservableObject {
     /// Finger down on the laser button.
     func begin() {
         isPointing = true
+        #if DEBUG
+        if !motion.isDeviceMotionAvailable { position = CGPoint(x: 0.64, y: 0.38) }  // simulator screenshots
+        #endif
         queue.addOperation {
             self.pointing = true
             self.smoothed = nil
@@ -88,6 +93,7 @@ final class LaserPointer: ObservableObject {
     func end() {
         guard isPointing else { return }
         isPointing = false
+        position = nil
         queue.addOperation {
             self.pointing = false
             self.reference = nil
@@ -137,5 +143,7 @@ final class LaserPointer: ObservableObject {
         lastSent = point
         lastSendTime = now
         send?(String(format: "laser %.4f %.4f", point.x, point.y))
+        let shown = CGPoint(x: point.x, y: point.y)
+        DispatchQueue.main.async { if self.isPointing { self.position = shown } }
     }
 }

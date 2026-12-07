@@ -55,7 +55,25 @@ final class ClickerServer: ObservableObject {
         }
     }
 
+    @Published var laserTint: LaserOverlay.Tint {
+        didSet {
+            defaults.set(laserTint.rawValue, forKey: "laserTint")
+            laser.tint = laserTint
+            laser.preview()
+        }
+    }
+    /// 0 small, 1 medium, 2 large.
+    @Published var laserSize: Int {
+        didSet {
+            defaults.set(laserSize, forKey: "laserSize")
+            laser.scale = Self.laserScale(laserSize)
+            laser.preview()
+        }
+    }
+
     let laser = LaserOverlay()
+
+    private static func laserScale(_ size: Int) -> CGFloat { [0.75, 1, 1.4][min(max(size, 0), 2)] }
 
     let serviceName: String
     let macID: String
@@ -71,6 +89,8 @@ final class ClickerServer: ObservableObject {
     init() {
         laserEnabled = UserDefaults.standard.object(forKey: "laserEnabled") as? Bool ?? true
         laserDisplayID = CGDirectDisplayID(UserDefaults.standard.integer(forKey: "laserDisplayID"))
+        laserTint = LaserOverlay.Tint(rawValue: UserDefaults.standard.string(forKey: "laserTint") ?? "") ?? .red
+        laserSize = UserDefaults.standard.object(forKey: "laserSize") as? Int ?? 1
         if let id = defaults.string(forKey: "macID") {
             macID = id
         } else {
@@ -97,6 +117,8 @@ final class ClickerServer: ObservableObject {
             if self?.accessibilityGranted != granted { self?.accessibilityGranted = granted }
         }
         laser.preferredDisplayID = laserDisplayID
+        laser.tint = laserTint
+        laser.scale = Self.laserScale(laserSize)
         screenObserver = NotificationCenter.default.addObserver(
             forName: NSApplication.didChangeScreenParametersNotification, object: nil, queue: .main
         ) { [weak self] _ in
