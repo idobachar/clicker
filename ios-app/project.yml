@@ -71,3 +71,4 @@ targets:
         NSLocalNetworkUsageDescription: "קליקר מקבל חיבורים מהאייפון ברשת המקומית כדי להעביר שקופיות."
         NSBonjourServices: ["_slideclicker._tcp"]
         NSHumanReadableCopyright: "© 2026 Ido Bachar"
+        ITSAppUsesNonExemptEncryption: false

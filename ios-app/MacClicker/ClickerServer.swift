@@ -29,12 +29,14 @@ final class ClickerServer: ObservableObject {
     }
 
     @Published private(set) var listenerState: ListenerState = .starting
-    @Published private(set) var pairingCode = ClickerProtocol.randomCode() {
+    @Published private(set) var pairingCode = ClickerServer.makeCode() {
         didSet { debugLog("new pairing code") }
     }
     @Published private(set) var pairedDevices: [PairedDevice] = []
     @Published private(set) var sessions: [LiveSession] = []
-    @Published private(set) var accessibilityGranted = AXIsProcessTrusted()
+    // Post-event access (TCC "Accessibility" list). Works inside the App Sandbox,
+    // unlike AXIsProcessTrusted, so the app can ship on the Mac App Store.
+    @Published private(set) var accessibilityGranted = CGPreflightPostEventAccess()
     @Published private(set) var lastEvent: String?
     @Published private(set) var commandCount = 0
 
@@ -63,10 +65,15 @@ final class ClickerServer: ObservableObject {
         let raw = Host.current().localizedName ?? "Mac"
         let cleaned = String(String.UnicodeScalarView(raw.unicodeScalars.filter { $0.properties.generalCategory != .format }))
             .trimmingCharacters(in: .whitespaces)
-        serviceName = cleaned.isEmpty ? "Mac" : cleaned
+        var name = cleaned.isEmpty ? "Mac" : cleaned
+        #if DEBUG
+        // App Store screenshots: open Clicker.app --args -demoServiceName "MacBook Pro"
+        if let demo = defaults.string(forKey: "demoServiceName") { name = demo }
+        #endif
+        serviceName = name
 
         axTimer = Timer.scheduledTimer(withTimeInterval: 2, repeats: true) { [weak self] _ in
-            let granted = AXIsProcessTrusted()
+            let granted = CGPreflightPostEventAccess() || Self.demoMode
             if self?.accessibilityGranted != granted { self?.accessibilityGranted = granted }
         }
         startListener()
@@ -75,8 +82,7 @@ final class ClickerServer: ObservableObject {
     // MARK: Public actions
 
     func requestAccessibility() {
-        let key = kAXTrustedCheckOptionPrompt.takeUnretainedValue() as String
-        accessibilityGranted = AXIsProcessTrustedWithOptions([key: true] as CFDictionary)
+        accessibilityGranted = CGRequestPostEventAccess()
         if !accessibilityGranted,
            let url = URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility") {
             NSWorkspace.shared.open(url)
@@ -84,7 +90,7 @@ final class ClickerServer: ObservableObject {
     }
 
     func newPairingCode() {
-        pairingCode = ClickerProtocol.randomCode()
+        pairingCode = Self.makeCode()
         failedPairings = 0
     }
 
@@ -217,6 +223,20 @@ final class ClickerServer: ObservableObject {
         debugLog(text)
     }
 
+    #if DEBUG
+    private static let demoMode = UserDefaults.standard.string(forKey: "demoServiceName") != nil
+    #else
+    private static let demoMode = false
+    #endif
+
+    private static func makeCode() -> String {
+        #if DEBUG
+        // App Store screenshots: open Clicker.app --args -demoPairingCode 123456
+        if let demo = UserDefaults.standard.string(forKey: "demoPairingCode") { return demo }
+        #endif
+        return ClickerProtocol.randomCode()
+    }
+
     private func debugLog(_ text: String) {
         logger.info("\(text, privacy: .public)")
     }
@@ -228,7 +248,7 @@ final class ClickerServer: ObservableObject {
     }
 
     private func pressKey(_ keyCode: CGKeyCode) {
-        if !AXIsProcessTrusted() {
+        if !CGPreflightPostEventAccess() {
             accessibilityGranted = false
             return
         }

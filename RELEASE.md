@@ -2,7 +2,8 @@
 
 שני מוצרים:
 - **קליקר לאייפון**: ב-App Store, חינם. Bundle ID `com.idobachar.slideclicker`.
-- **קליקר למק**: אפליקציה בשורת התפריטים. מופצת כקובץ DMG חתום (Developer ID + notarization) להורדה מהאתר, **לא** דרך ה-Mac App Store, כי היא שולחת הקשות מקלדת לאפליקציה אחרת וזה לא מסתדר עם ה-sandbox שהחנות דורשת. Bundle ID `com.idobachar.slideclicker.mac`.
+- **קליקר למק**: אפליקציה בשורת התפריטים, ב-**Mac App Store** (חינם). רצה ב-App Sandbox ושולחת חיצים דרך הרשאת "שליטה במחשב" (`CGRequestPostEventAccess`), שמותרת ב-sandbox. Bundle ID `com.idobachar.slideclicker.mac`.
+  במקביל יש גם DMG חתום ומאושר (notarized) ב-[GitHub Releases](https://github.com/idobacharTAU/clicker/releases/latest), למי שמעדיף הורדה ישירה.
 
 ## לפני הכול (פעם אחת)
 
@@ -17,6 +18,13 @@
 
 ## המק
 
+**Mac App Store:** ב-App Store Connect ← Apps ← + ← New App ← Platform: macOS, Bundle ID `com.idobachar.slideclicker.mac`, SKU `clicker-mac`. ואז:
+```bash
+./release/release-mac-appstore.sh
+```
+צילומי מסך מוכנים (2880×1800): `docs/screenshots/mac-*.jpg`.
+
+**DMG להורדה ישירה** (notarization דרך חשבון Xcode, או פרופיל notarytool אם הוגדר):
 ```bash
 ./release/release-mac.sh
 ```
@@ -38,7 +46,7 @@
 - **Privacy Policy URL**: הכתובת של `docs/privacy.html` ב-GitHub Pages.
 - **App Privacy**: Data Not Collected.
 - **Category**: Productivity. **Price**: Free. **Age rating**: 4+.
-- **Screenshots**: לפחות 3 צילומים של אייפון 6.9" (1320×2868). אפשר לצלם מהסימולטור iPhone 17 Pro Max.
+- **Screenshots**: מוכנים ב-`docs/screenshots/iphone-*.png` (6.9", 1320×2868).
 - **App Review notes** (חשוב, כי הבודקים צריכים את המק):
   > This app is a remote for presentations and needs the free companion Mac app, downloadable at <URL>.
   > To test: install the Mac app, grant Accessibility, open any slideshow (e.g. Keynote/Google Slides in full screen). On the iPhone choose the Mac and type the 6‑digit code shown on the Mac. Next/Previous send Right/Left arrow keys.

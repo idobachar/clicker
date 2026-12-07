@@ -11,7 +11,12 @@ struct MacClickerApp: App {
             ServerPanel(server: server, showsQuit: false)
                 .frame(width: 360)
                 .environment(\.layoutDirection, .rightToLeft)
-                .onAppear { NSApp.activate(ignoringOtherApps: true) }
+                .onAppear {
+                    NSApp.activate(ignoringOtherApps: true)
+                    #if DEBUG
+                    DemoSnapshot.scheduleIfRequested()
+                    #endif
+                }
         }
         .windowResizability(.contentSize)
 
@@ -94,6 +99,7 @@ struct ServerPanel: View {
                 .font(.caption2)
                 .foregroundStyle(.secondary)
                 .multilineTextAlignment(.center)
+                .fixedSize(horizontal: false, vertical: true)
             Button("קוד חדש") { server.newPairingCode() }
                 .buttonStyle(.link)
                 .font(.caption)
@@ -183,3 +189,25 @@ struct ServerPanel: View {
         }
     }
 }
+
+#if DEBUG
+/// App Store screenshots: `open Clicker.app --args -demoServiceName "MacBook Pro" -demoSnapshot 1`
+/// writes the main window as PNG into the app's temporary directory.
+enum DemoSnapshot {
+    static func scheduleIfRequested() {
+        guard UserDefaults.standard.bool(forKey: "demoSnapshot") else { return }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 2) {
+            guard let view = NSApp.windows.first(where: { $0.isVisible && $0.contentView != nil })?.contentView,
+                  let rep = NSBitmapImageRep(bitmapDataPlanes: nil, pixelsWide: Int(view.bounds.width * 3),
+                                             pixelsHigh: Int(view.bounds.height * 3), bitsPerSample: 8,
+                                             samplesPerPixel: 4, hasAlpha: true, isPlanar: false,
+                                             colorSpaceName: .deviceRGB, bytesPerRow: 0, bitsPerPixel: 0) else { return }
+            rep.size = view.bounds.size
+            view.cacheDisplay(in: view.bounds, to: rep)
+            let url = FileManager.default.temporaryDirectory.appendingPathComponent("clicker-window.png")
+            try? rep.representation(using: .png, properties: [:])?.write(to: url)
+            NSLog("demo snapshot: %@", url.path)
+        }
+    }
+}
+#endif
