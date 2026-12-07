@@ -318,7 +318,7 @@ final class ClickerClient: ObservableObject {
             publishResults()
             publish(.needsCode(targetName))
         case "pair-failed":
-            publishError("הקוד שגוי. בדקו את הקוד שמופיע במק ונסו שוב.")
+            publishError(L("הקוד שגוי. בדקו את הקוד שמופיע במק ונסו שוב.", "Wrong code. Check the code on the Mac and try again."))
         case "need-pair":
             authenticated = false
             publish(.needsCode(targetName))

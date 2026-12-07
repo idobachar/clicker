@@ -249,7 +249,7 @@ final class ClickerServer: ObservableObject {
         pairedDevices.append(PairedDevice(id: deviceID, name: name, secret: secret, lastSeen: Date()))
         savePaired()
         newPairingCode() // one-time code
-        record("📱 \(name) הוצמד")
+        record(L("📱 \(name) הוצמד", "📱 \(name) paired"))
         return secret
     }
 
@@ -258,11 +258,11 @@ final class ClickerServer: ObservableObject {
         case "next":
             pressKey(124)
             commandCount += 1
-            record("➡️ הבא · \(name)")
+            record(L("➡️ הבא · \(name)", "➡️ Next · \(name)"))
         case "prev":
             pressKey(123)
             commandCount += 1
-            record("⬅️ הקודם · \(name)")
+            record(L("⬅️ הקודם · \(name)", "⬅️ Back · \(name)"))
         default:
             break
         }
@@ -270,7 +270,7 @@ final class ClickerServer: ObservableObject {
 
     fileprivate func pointLaser(x: Double, y: Double, from name: String) {
         guard laserEnabled else { return }
-        if !laser.isVisible { record("🔴 לייזר · \(name)") }
+        if !laser.isVisible { record(L("🔴 לייזר · \(name)", "🔴 Laser · \(name)")) }
         laser.show(x: x, y: y)
     }
 
@@ -435,7 +435,7 @@ private final class Connection {
                 name = devName
                 send("ok")
                 sendScreen()
-                server.record("📱 \(devName) התחבר")
+                server.record(L("📱 \(devName) התחבר", "📱 \(devName) connected"))
                 server.sessionChanged(self)
             } else {
                 send("auth-failed")

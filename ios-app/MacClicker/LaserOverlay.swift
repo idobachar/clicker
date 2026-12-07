@@ -23,10 +23,10 @@ final class LaserOverlay {
 
         var name: String {
             switch self {
-            case .red: return "אדום"
-            case .green: return "ירוק"
-            case .cyan: return "תכלת"
-            case .violet: return "סגול"
+            case .red: return L("אדום", "Red")
+            case .green: return L("ירוק", "Green")
+            case .cyan: return L("תכלת", "Cyan")
+            case .violet: return L("סגול", "Violet")
             }
         }
     }

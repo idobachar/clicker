@@ -3,14 +3,15 @@ import SwiftUI
 
 @main
 struct MacClickerApp: App {
+    @AppStorage(Lang.key) private var appLanguage = AppLanguage.system.rawValue
     @StateObject private var server = ClickerServer()
 
     var body: some Scene {
         // Shown at launch so first-time users see the code and the permission step.
-        Window("קליקר", id: "main") {
+        Window(L("קליקר", "Clicker"), id: "main") {
             ServerPanel(server: server, showsQuit: false)
                 .frame(width: 380)
-                .environment(\.layoutDirection, .rightToLeft)
+                .environment(\.layoutDirection, Lang.direction)
                 .onAppear {
                     NSApp.activate(ignoringOtherApps: true)
                     #if DEBUG
@@ -25,7 +26,7 @@ struct MacClickerApp: App {
         MenuBarExtra {
             ServerPanel(server: server, showsQuit: true)
                 .frame(width: 360)
-                .environment(\.layoutDirection, .rightToLeft)
+                .environment(\.layoutDirection, Lang.direction)
         } label: {
             Image(nsImage: MenuBarIcon.image(attention: !server.accessibilityGranted))
         }
@@ -35,6 +36,7 @@ struct MacClickerApp: App {
 }
 
 struct ServerPanel: View {
+    @AppStorage(Lang.key) private var appLanguage = AppLanguage.system.rawValue
     @ObservedObject var server: ClickerServer
     let showsQuit: Bool
     @State private var launchAtLogin = SMAppService.mainApp.status == .enabled
@@ -61,7 +63,7 @@ struct ServerPanel: View {
         HStack(spacing: 12) {
             BrandMark(size: 40)
             VStack(alignment: .leading, spacing: 2) {
-                Text("קליקר")
+                Text(L("קליקר", "Clicker"))
                     .font(.system(size: 17, weight: .bold))
                 HStack(spacing: 2) {
                     PulseDot(color: statusColor, size: 6)
@@ -78,26 +80,26 @@ struct ServerPanel: View {
                     Text("\(server.commandCount)")
                         .font(.system(size: 20, weight: .semibold, design: .rounded))
                         .monospacedDigit()
-                    Text("מעברים")
+                    Text(L("מעברים", "Slides"))
                         .font(.system(size: 9, weight: .medium))
                         .foregroundStyle(.white.opacity(0.5))
                 }
-                .help("שקופיות שהועברו מאז ההפעלה")
+                .help(L("שקופיות שהועברו מאז ההפעלה", "Slides changed since launch"))
             }
         }
     }
 
     private var accessibilityCard: some View {
         VStack(alignment: .leading, spacing: 8) {
-            Label("צריך הרשאת נגישות", systemImage: "exclamationmark.triangle.fill")
+            Label(L("צריך הרשאת נגישות", "Accessibility permission needed"), systemImage: "exclamationmark.triangle.fill")
                 .font(.system(size: 13, weight: .bold))
                 .foregroundStyle(Theme.amber)
-            Text("בלי ההרשאה הזו אי אפשר להעביר שקופיות. בהגדרות המערכת ← פרטיות ואבטחה ← נגישות, מפעילים את \"קליקר\".")
+            Text(L("בלי ההרשאה הזו אי אפשר להעביר שקופיות. בהגדרות המערכת ← פרטיות ואבטחה ← נגישות, מפעילים את \"קליקר\".", "Without it Clicker cannot change slides. In System Settings → Privacy & Security → Accessibility, turn on \"Clicker\"."))
                 .font(.system(size: 11))
                 .foregroundStyle(.white.opacity(0.75))
                 .fixedSize(horizontal: false, vertical: true)
             Button { server.requestAccessibility() } label: {
-                Text("פתיחת ההגדרות")
+                Text(L("פתיחת ההגדרות", "Open Settings"))
                     .font(.system(size: 12, weight: .semibold))
                     .padding(.horizontal, 14)
                     .frame(height: 28)
@@ -115,7 +117,7 @@ struct ServerPanel: View {
     private var pairingCard: some View {
         VStack(spacing: 10) {
             HStack {
-                Text("קוד חיבור לאייפון")
+                Text(L("קוד חיבור לאייפון", "iPhone pairing code"))
                     .font(.system(size: 11, weight: .semibold))
                     .foregroundStyle(.white.opacity(0.55))
                 Spacer()
@@ -126,7 +128,7 @@ struct ServerPanel: View {
                         .glassCircle(interactive: true)
                 }
                 .buttonStyle(.plain)
-                .help("קוד חדש")
+                .help(L("קוד חדש", "New code"))
             }
             HStack(spacing: 6) {
                 ForEach(Array(server.pairingCode.enumerated()), id: \.offset) { index, digit in
@@ -139,7 +141,7 @@ struct ServerPanel: View {
             }
             .environment(\.layoutDirection, .leftToRight)
             .textSelection(.enabled)
-            Text("פותחים את \"קליקר\" באייפון, בוחרים את המק הזה ומקלידים את הקוד.")
+            Text(L("פותחים את \"קליקר\" באייפון, בוחרים את המק הזה ומקלידים את הקוד.", "Open \"Clicker\" on the iPhone, choose this Mac and enter the code."))
                 .font(.system(size: 11))
                 .foregroundStyle(.white.opacity(0.5))
                 .multilineTextAlignment(.center)
@@ -156,7 +158,7 @@ struct ServerPanel: View {
     private var devicesSection: some View {
         if !server.pairedDevices.isEmpty {
             VStack(alignment: .leading, spacing: 6) {
-                Text("מכשירים מוצמדים")
+                Text(L("מכשירים מוצמדים", "Paired devices"))
                     .font(.system(size: 11, weight: .semibold))
                     .foregroundStyle(.white.opacity(0.55))
                 ForEach(server.pairedDevices) { device in
@@ -168,7 +170,7 @@ struct ServerPanel: View {
                             .glassCircle(tint: online ? Theme.green : nil, strength: 0.4)
                         VStack(alignment: .leading, spacing: 1) {
                             Text(device.name).font(.system(size: 13, weight: .semibold)).lineLimit(1)
-                            Text(online ? "מחובר עכשיו" : "לא מחובר")
+                            Text(online ? L("מחובר עכשיו", "Connected now") : L("לא מחובר", "Not connected"))
                                 .font(.system(size: 10, weight: .medium))
                                 .foregroundStyle(online ? Theme.green : .white.opacity(0.45))
                         }
@@ -180,7 +182,7 @@ struct ServerPanel: View {
                                 .glassCircle(interactive: true)
                         }
                         .buttonStyle(.plain)
-                        .help("ביטול ההצמדה")
+                        .help(L("ביטול ההצמדה", "Unpair"))
                     }
                     .padding(8)
                     .glass(radius: 14)
@@ -201,9 +203,10 @@ struct ServerPanel: View {
                 }
                 .frame(width: 30, height: 30)
                 VStack(alignment: .leading, spacing: 1) {
-                    Text("מצביע לייזר").font(.system(size: 13, weight: .semibold))
-                    Text("מחזיקים \"לייזר\" באייפון ומכוונים למסך")
+                    Text(L("מצביע לייזר", "Laser pointer")).font(.system(size: 13, weight: .semibold))
+                    Text(L("מחזיקים \"לייזר\" באייפון ומכוונים למסך", "Hold \"Laser\" on the iPhone and point at the screen"))
                         .font(.system(size: 10))
+                        .fixedSize(horizontal: false, vertical: true)
                         .foregroundStyle(.white.opacity(0.5))
                 }
                 Spacer()
@@ -227,19 +230,26 @@ struct ServerPanel: View {
                         .help(tint.name)
                     }
                     Spacer()
-                    Picker("", selection: $server.laserSize) {
-                        Text("קטן").tag(0)
-                        Text("בינוני").tag(1)
-                        Text("גדול").tag(2)
+                    // Custom segments: they follow the in-app language direction (AppKit's segmented control doesn't).
+                    HStack(spacing: 2) {
+                        ForEach(Array([L("קטן", "Small"), L("בינוני", "Medium"), L("גדול", "Large")].enumerated()), id: \.offset) { index, title in
+                            Button { server.laserSize = index } label: {
+                                Text(title)
+                                    .font(.system(size: 11, weight: server.laserSize == index ? .semibold : .regular))
+                                    .padding(.horizontal, 9)
+                                    .padding(.vertical, 4)
+                                    .background(Capsule().fill(server.laserSize == index ? Theme.accent : .clear))
+                                    .contentShape(Capsule())
+                            }
+                            .buttonStyle(.plain)
+                        }
                     }
-                    .pickerStyle(.segmented)
-                    .labelsHidden()
-                    .controlSize(.small)
-                    .frame(width: 150)
+                    .padding(2)
+                    .background(Capsule().fill(.white.opacity(0.08)))
                 }
                 if NSScreen.screens.count > 1 {
-                    Picker("מסך", selection: $server.laserDisplayID) {
-                        Text("אוטומטי (מסך חיצוני)").tag(CGDirectDisplayID(0))
+                    Picker(L("מסך", "Display"), selection: $server.laserDisplayID) {
+                        Text(L("אוטומטי (מסך חיצוני)", "Automatic (external display)")).tag(CGDirectDisplayID(0))
                         ForEach(NSScreen.screens, id: \.self) { screen in
                             Text(screen.localizedName).tag(LaserOverlay.displayID(of: screen))
                         }
@@ -258,7 +268,7 @@ struct ServerPanel: View {
 
     private var footer: some View {
         HStack(spacing: 8) {
-            Toggle("הפעלה עם הכניסה למחשב", isOn: $launchAtLogin)
+            Toggle(L("הפעלה עם הכניסה למחשב", "Open at login"), isOn: $launchAtLogin)
                 .toggleStyle(.checkbox)
                 .font(.system(size: 11))
                 .foregroundStyle(.white.opacity(0.7))
@@ -270,9 +280,23 @@ struct ServerPanel: View {
                     }
                 }
             Spacer()
+            Menu {
+                ForEach(AppLanguage.allCases) { option in
+                    Button { appLanguage = option.rawValue } label: {
+                        if option.rawValue == appLanguage { Label(option.title, systemImage: "checkmark") } else { Text(option.title) }
+                    }
+                }
+            } label: {
+                Label(Lang.isEnglish ? "English" : "עברית", systemImage: "globe")
+                    .font(.system(size: 11))
+            }
+            .menuStyle(.borderlessButton)
+            .fixedSize()
+            .foregroundStyle(.white.opacity(0.7))
+            .help(L("שפה", "Language"))
             if showsQuit {
-                footerButton("חלון", icon: "macwindow") { openWindow(id: "main"); NSApp.activate(ignoringOtherApps: true) }
-                footerButton("יציאה", icon: "power") { NSApp.terminate(nil) }
+                footerButton(L("חלון", "Window"), icon: "macwindow") { openWindow(id: "main"); NSApp.activate(ignoringOtherApps: true) }
+                footerButton(L("יציאה", "Quit"), icon: "power") { NSApp.terminate(nil) }
             }
         }
         .padding(.top, 2)
@@ -305,12 +329,12 @@ struct ServerPanel: View {
 
     private var statusText: String {
         switch server.listenerState {
-        case .starting: return "מתחיל..."
-        case .failed: return "שגיאת רשת, מנסה שוב..."
+        case .starting: return L("מתחיל...", "Starting...")
+        case .failed: return L("שגיאת רשת, מנסה שוב...", "Network error, retrying...")
         case .ready:
             let live = server.sessions.filter(\.authenticated).count
-            if live > 0 { return live == 1 ? "אייפון מחובר" : "\(live) מכשירים מחוברים" }
-            return "ממתין לאייפון · \"\(server.serviceName)\""
+            if live > 0 { return live == 1 ? L("אייפון מחובר", "iPhone connected") : L("\(live) מכשירים מחוברים", "\(live) devices connected") }
+            return L("ממתין לאייפון · \"\(server.serviceName)\"", "Waiting for iPhone · \"\(server.serviceName)\"")
         }
     }
 }

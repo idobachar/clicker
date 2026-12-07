@@ -8,6 +8,7 @@ enum AppLinks {
 }
 
 struct ContentView: View {
+    @AppStorage(Lang.key) private var appLanguage = AppLanguage.system.rawValue
     @StateObject private var client = ClickerClient()
     @StateObject private var volume = VolumeButtonObserver()
     @StateObject private var laser = LaserPointer()
@@ -35,6 +36,7 @@ struct ContentView: View {
             AuroraBackground(first: showsLaser && laser.isPointing ? Theme.laser : .indigo)
                 .animation(.easeInOut(duration: 0.6), value: laser.isPointing)
 
+            Group {
             switch client.status {
             case .searching, .chooseMac, .noPermission:
                 MacPickerView(client: client)
@@ -43,6 +45,8 @@ struct ContentView: View {
             case .connecting, .connected:
                 clicker
             }
+            }
+            .id(appLanguage)
 
             if pocketMode { pocketOverlay }
 
@@ -160,9 +164,9 @@ struct ContentView: View {
                         .transition(.opacity.combined(with: .scale(scale: 0.94)))
                 } else {
                     VStack(spacing: 6) {
-                        Image(systemName: "chevron.forward")
+                        Image(systemName: "chevron.right")
                             .font(.system(size: 96, weight: .light))
-                        Text("הבא")
+                        Text(L("הבא", "Next"))
                             .font(.title2.weight(.semibold))
                     }
                     .transition(.opacity)
@@ -175,7 +179,7 @@ struct ContentView: View {
         }
         .buttonStyle(GlassPadStyle(tint: laser.isPointing ? Theme.laser : Theme.accent, strength: 0.72, radius: 50))
         .disabled(!isConnected)
-        .accessibilityLabel("השקופית הבאה")
+        .accessibilityLabel(L("השקופית הבאה", "Next slide"))
     }
 
     private func prevZone(bottomInset: CGFloat) -> some View {
@@ -183,9 +187,9 @@ struct ContentView: View {
             Button { fire("prev") } label: {
                 VStack(spacing: 4) {
                     Spacer(minLength: 0).frame(height: showsLaser ? 40 : 0)
-                    Image(systemName: "chevron.backward")
+                    Image(systemName: "chevron.left")
                         .font(.system(size: 40, weight: .light))
-                    Text("הקודם")
+                    Text(L("הקודם", "Back"))
                         .font(.headline)
                 }
                 .foregroundStyle(.white.opacity(0.85))
@@ -194,12 +198,12 @@ struct ContentView: View {
             }
             .buttonStyle(GlassPadStyle(tint: nil, radius: 50))
             .disabled(!isConnected)
-            .accessibilityLabel("השקופית הקודמת")
+            .accessibilityLabel(L("השקופית הקודמת", "Previous slide"))
 
             HStack {
-                cornerButton("gearshape.fill", label: "הגדרות") { showSettings = true }
+                cornerButton("gearshape.fill", label: L("הגדרות", "Settings")) { showSettings = true }
                 Spacer()
-                cornerButton("moon.fill", label: "מצב כיס") { enterPocketMode() }
+                cornerButton("moon.fill", label: L("מצב כיס", "Pocket mode")) { enterPocketMode() }
             }
             .padding(.horizontal, 18)
             .padding(.bottom, max(bottomInset - 6, 16))
@@ -270,8 +274,8 @@ struct ContentView: View {
                 .onEnded { _ in withAnimation(.easeOut(duration: 0.2)) { laser.end() } }
         )
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel("מצביע לייזר")
-        .accessibilityHint("להחזיק ולהזיז את האייפון כדי להזיז נקודה על המסך של המק")
+        .accessibilityLabel(L("מצביע לייזר", "Laser pointer"))
+        .accessibilityHint(L("להחזיק ולהזיז את האייפון כדי להזיז נקודה על המסך של המק", "Hold and move the iPhone to move a dot on the Mac screen"))
         .accessibilityAddTraits(.isButton)
     }
 
@@ -297,15 +301,15 @@ struct ContentView: View {
     }
 
     private var hint: String {
-        if !isConnected { return "מחפש את המק..." }
+        if !isConnected { return L("מחפש את המק...", "Looking for the Mac...") }
         if showsLaser {
             return laser.isPointing
-                ? "מזיזים את האייפון והנקודה זזה על המסך. עוזבים כדי להסתיר"
-                : "מכוונים את ראש האייפון למסך ומחזיקים את \"לייזר\""
+                ? L("מזיזים את האייפון והנקודה זזה על המסך. עוזבים כדי להסתיר", "Move the iPhone and the dot follows. Let go to hide it")
+                : L("מכוונים את ראש האייפון למסך ומחזיקים את \"לייזר\"", "Point the top of the iPhone at the screen and hold \"Laser\"")
         }
         return volumeButtonsEnabled
-            ? "אפשר גם בכפתורי הווליום: למעלה = הבא, למטה = הקודם"
-            : "במק: מסך מלא במצגת ולחיצה אחת בתוכה"
+            ? L("אפשר גם בכפתורי הווליום: למעלה = הבא, למטה = הקודם", "Volume buttons work too: up = next, down = back")
+            : L("במק: מסך מלא במצגת ולחיצה אחת בתוכה", "On the Mac: start the slideshow full screen and click inside it once")
     }
 
     // MARK: Settings
@@ -314,71 +318,80 @@ struct ContentView: View {
         NavigationStack {
             Form {
                 Section {
-                    Toggle("שליטה בכפתורי הווליום", isOn: $volumeButtonsEnabled)
+                    Picker(selection: $appLanguage) {
+                        ForEach(AppLanguage.allCases) { Text($0.title).tag($0.rawValue) }
+                    } label: {
+                        Label(L("שפה", "Language"), systemImage: "globe")
+                    }
+                }
+                Section {
+                    Toggle(L("שליטה בכפתורי הווליום", "Volume button control"), isOn: $volumeButtonsEnabled)
                 } footer: {
-                    Text("כשהאפשרות פועלת והאפליקציה פתוחה ומחוברת, עוצמה למעלה = הבא ועוצמה למטה = הקודם. כשיוצאים מהאפליקציה הכפתורים חוזרים לפעול כרגיל.")
+                    Text(L("כשהאפשרות פועלת והאפליקציה פתוחה ומחוברת, עוצמה למעלה = הבא ועוצמה למטה = הקודם. כשיוצאים מהאפליקציה הכפתורים חוזרים לפעול כרגיל.", "While this is on and the app is open and connected, volume up = next and volume down = back. Outside the app the buttons work as usual."))
                 }
                 #if PERSONAL_BUILD
                 Section {
-                    Toggle("גם כשהאייפון נעול (ניסיוני)", isOn: $keepAliveWhenLocked)
+                    Toggle(L("גם כשהאייפון נעול (ניסיוני)", "Also when the iPhone is locked (experimental)"), isOn: $keepAliveWhenLocked)
                         .disabled(!volumeButtonsEnabled)
                 } footer: {
-                    Text("גרסה אישית בלבד, לא קיים בגרסת האפסטור.")
+                    Text(L("גרסה אישית בלבד, לא קיים בגרסת האפסטור.", "Personal build only, not in the App Store version."))
                 }
                 #endif
                 if showsLaser {
                     Section {
                         VStack(alignment: .leading) {
-                            Text("רגישות")
+                            Text(L("רגישות", "Sensitivity"))
                             HStack {
                                 Image(systemName: "tortoise")
                                 Slider(value: $laserSensitivity, in: 0...1)
                                 Image(systemName: "hare")
                             }
                         }
-                        Toggle("מצב מכויל", isOn: $laserUseCalibration)
+                        Toggle(L("מצב מכויל", "Calibrated mode"), isOn: $laserUseCalibration)
                         if laserUseCalibration {
                             Button {
                                 laser.calibrate()
                                 haptic.impactOccurred()
                             } label: {
-                                Label(laser.isCalibrated ? "כיול מחדש" : "כיול עכשיו", systemImage: "scope")
+                                Label(laser.isCalibrated ? L("כיול מחדש", "Recalibrate") : L("כיול עכשיו", "Calibrate now"), systemImage: "scope")
                             }
                         }
                     } header: {
-                        Text("מצביע לייזר")
+                        Text(L("מצביע לייזר", "Laser pointer"))
                     } footer: {
                         Text(laserUseCalibration
-                             ? "מכוונים את ראש האייפון למרכז המסך ולוחצים \"כיול\". מעכשיו הנקודה מופיעה איפה שמכוונים. אם היא זזה עם הזמן, מכיילים שוב."
-                             : "בכל לחיצה הנקודה מתחילה במרכז המסך וזזה יחד עם האייפון.")
+                             ? L("מכוונים את ראש האייפון למרכז המסך ולוחצים \"כיול\". מעכשיו הנקודה מופיעה איפה שמכוונים. אם היא זזה עם הזמן, מכיילים שוב.", "Point the top of the iPhone at the center of the screen and tap \"Calibrate\". From then on the dot appears where you point. If it drifts, calibrate again.")
+                             : L("בכל לחיצה הנקודה מתחילה במרכז המסך וזזה יחד עם האייפון.", "Each time you press, the dot starts at the center of the screen and moves with the iPhone."))
                     }
                 }
                 Section {
-                    Button("איפוס טיימר המצגת") { talkStart = nil; commandCount = 0 }
+                    Button(L("איפוס טיימר המצגת", "Reset presentation timer")) { talkStart = nil; commandCount = 0 }
                 } footer: {
-                    Text("הטיימר מתחיל בלחיצה הראשונה על \"הבא\".")
+                    Text(L("הטיימר מתחיל בלחיצה הראשונה על \"הבא\".", "The timer starts on the first \"Next\"."))
                 }
                 Section {
                     if case let .connected(name) = client.status {
-                        LabeledContent("מחובר ל", value: name)
+                        LabeledContent(L("מחובר ל", "Connected to"), value: name)
                     }
-                    Button("החלפת מק") { showSettings = false; client.showMacList() }
-                    Button("ביטול ההצמדה למק הזה", role: .destructive) { showSettings = false; client.unpairCurrent() }
+                    Button(L("החלפת מק", "Switch Mac")) { showSettings = false; client.showMacList() }
+                    Button(L("ביטול ההצמדה למק הזה", "Unpair this Mac"), role: .destructive) { showSettings = false; client.unpairCurrent() }
                 }
-                Section("איך משתמשים") {
-                    Text("1. מתקינים במק את \"קליקר למק\" (חינם) ומאשרים לו הרשאת נגישות.")
-                    Text("2. האייפון והמק על אותה רשת Wi‑Fi, או ש-Wi‑Fi ו-Bluetooth דלוקים בשניהם.")
-                    Text("3. במצגת: מסך מלא ולחיצה אחת בתוכה כדי שהחלון יהיה בפוקוס.")
-                    Link("להורדת האפליקציה למק", destination: AppLinks.macDownload)
+                Section(L("איך משתמשים", "How to use")) {
+                    Text(L("1. מתקינים במק את \"קליקר למק\" (חינם) ומאשרים לו הרשאת נגישות.", "1. Install \"Clicker for Mac\" (free) and give it Accessibility permission."))
+                    Text(L("2. האייפון והמק על אותה רשת Wi‑Fi, או ש-Wi‑Fi ו-Bluetooth דלוקים בשניהם.", "2. Keep the iPhone and Mac on the same Wi‑Fi, or turn on Wi‑Fi and Bluetooth on both."))
+                    Text(L("3. במצגת: מסך מלא ולחיצה אחת בתוכה כדי שהחלון יהיה בפוקוס.", "3. In the presentation: go full screen and click inside it once so it has focus."))
+                    Link(L("להורדת האפליקציה למק", "Download the Mac app"), destination: AppLinks.macDownload)
                 }
             }
-            .navigationTitle("הגדרות")
+            .navigationTitle(L("הגדרות", "Settings"))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .confirmationAction) { Button("סיום") { showSettings = false } }
+                ToolbarItem(placement: .confirmationAction) { Button(L("סיום", "Done")) { showSettings = false } }
             }
         }
-        .environment(\.layoutDirection, .rightToLeft)
+        // Rebuild on language change: UIKit-backed lists keep a stale mirror transform otherwise.
+        .id(appLanguage)
+        .environment(\.layoutDirection, Lang.direction)
         .preferredColorScheme(.dark)
         .tint(Theme.accent)
     }
@@ -397,8 +410,8 @@ struct ContentView: View {
                     .monospacedDigit()
                 Circle().fill((isConnected ? Theme.green : Theme.amber).opacity(0.35)).frame(width: 10, height: 10)
                 Text(volumeButtonsEnabled
-                     ? "לחיצה ארוכה ליציאה"
-                     : "הקשה = הבא · החלקה = הקודם\nלחיצה ארוכה ליציאה")
+                     ? L("לחיצה ארוכה ליציאה", "Long press to exit")
+                     : L("הקשה = הבא · החלקה = הקודם\nלחיצה ארוכה ליציאה", "Tap = next · Swipe = back\nLong press to exit"))
                     .font(.caption)
                     .multilineTextAlignment(.center)
             }
@@ -482,17 +495,17 @@ struct ContentView: View {
     private var statusSubtitle: String {
         switch client.status {
         case .connected:
-            if volumeButtonsEnabled { return volume.isArmed ? "מחובר · כפתורי הווליום פעילים" : "מחובר" }
-            return "מחובר ומוכן"
-        default: return "רגע..."
+            if volumeButtonsEnabled { return volume.isArmed ? L("מחובר · כפתורי הווליום פעילים", "Connected · volume buttons on") : L("מחובר", "Connected") }
+            return L("מחובר ומוכן", "Connected and ready")
+        default: return L("רגע...", "One moment...")
         }
     }
 
     private var statusTitle: String {
         switch client.status {
         case let .connected(name): return name
-        case let .connecting(name): return "מתחבר ל-\(name)"
-        default: return "מחפש מק"
+        case let .connecting(name): return L("מתחבר ל-\(name)", "Connecting to \(name)")
+        default: return L("מחפש מק", "Looking for a Mac")
         }
     }
 }
@@ -501,6 +514,7 @@ struct ContentView: View {
 
 /// A small glass copy of the Mac's screen with the dot where it is right now.
 struct LaserPreview: View {
+    @AppStorage(Lang.key) private var appLanguage = AppLanguage.system.rawValue
     let position: CGPoint?
     let aspect: Double
 
@@ -530,7 +544,7 @@ struct LaserPreview: View {
             .position(x: geo.size.width / 2, y: geo.size.height / 2)
             .environment(\.layoutDirection, .leftToRight)
         }
-        .accessibilityLabel("תצוגה חיה של מיקום הנקודה על המסך")
+        .accessibilityLabel(L("תצוגה חיה של מיקום הנקודה על המסך", "Live preview of the dot position on screen"))
     }
 }
 
@@ -561,6 +575,7 @@ struct RadarSearch: View {
 // MARK: - Choose a Mac
 
 struct MacPickerView: View {
+    @AppStorage(Lang.key) private var appLanguage = AppLanguage.system.rawValue
     @ObservedObject var client: ClickerClient
 
     var body: some View {
@@ -570,16 +585,16 @@ struct MacPickerView: View {
 
             if client.status == .noPermission {
                 VStack(spacing: 14) {
-                    Text("צריך גישה לרשת המקומית")
+                    Text(L("צריך גישה לרשת המקומית", "Local network access needed"))
                         .font(.system(size: 26, weight: .bold))
-                    Text("בלי ההרשאה הזו האייפון לא יכול למצוא את המק.\nהגדרות ← פרטיות ואבטחה ← רשת מקומית ← \"קליקר\"")
+                    Text(L("בלי ההרשאה הזו האייפון לא יכול למצוא את המק.\nהגדרות ← פרטיות ואבטחה ← רשת מקומית ← \"קליקר\"", "Without it the iPhone cannot find the Mac.\nSettings → Privacy & Security → Local Network → \"Clicker\""))
                         .font(.system(size: 15))
                         .foregroundStyle(.white.opacity(0.6))
                         .multilineTextAlignment(.center)
                     Button {
                         if let url = URL(string: UIApplication.openSettingsURLString) { UIApplication.shared.open(url) }
                     } label: {
-                        Text("פתיחת ההגדרות")
+                        Text(L("פתיחת ההגדרות", "Open Settings"))
                             .font(.system(size: 17, weight: .semibold))
                             .frame(maxWidth: .infinity, minHeight: 54)
                     }
@@ -587,14 +602,14 @@ struct MacPickerView: View {
                 }
             } else if client.macs.isEmpty {
                 VStack(spacing: 12) {
-                    Text("מחפש את המק שלך")
+                    Text(L("מחפש את המק שלך", "Looking for your Mac"))
                         .font(.system(size: 26, weight: .bold))
-                    Text("פותחים במק את אפליקציית \"קליקר\" (חינם).\nהאייפון והמק צריכים להיות על אותה רשת Wi‑Fi.")
+                    Text(L("פותחים במק את אפליקציית \"קליקר\" (חינם).\nהאייפון והמק צריכים להיות על אותה רשת Wi‑Fi.", "Open the \"Clicker\" app on your Mac (free).\nThe iPhone and Mac need to be on the same Wi‑Fi."))
                         .font(.system(size: 15))
                         .foregroundStyle(.white.opacity(0.6))
                         .multilineTextAlignment(.center)
                     Link(destination: AppLinks.macDownload) {
-                        Label("אין לך עדיין? להורדה למק", systemImage: "arrow.down.circle")
+                        Label(L("אין לך עדיין? להורדה למק", "Don't have it yet? Get it for Mac"), systemImage: "arrow.down.circle")
                             .font(.system(size: 15, weight: .semibold))
                             .padding(.horizontal, 18)
                             .frame(height: 42)
@@ -604,7 +619,7 @@ struct MacPickerView: View {
                 }
             } else {
                 VStack(spacing: 10) {
-                    Text("בוחרים מק")
+                    Text(L("בוחרים מק", "Choose a Mac"))
                         .font(.system(size: 26, weight: .bold))
                         .padding(.bottom, 6)
                     ForEach(client.macs) { mac in
@@ -616,12 +631,12 @@ struct MacPickerView: View {
                                     .glassCircle(tint: Theme.accent, strength: 0.4)
                                 VStack(alignment: .leading, spacing: 2) {
                                     Text(mac.name).font(.system(size: 17, weight: .semibold)).lineLimit(1)
-                                    Text(mac.isPaired ? "מוכר · מתחבר אוטומטית" : "חדש · צריך קוד מהמק")
+                                    Text(mac.isPaired ? L("מוכר · מתחבר אוטומטית", "Known · connects automatically") : L("חדש · צריך קוד מהמק", "New · needs the code from the Mac"))
                                         .font(.system(size: 12))
                                         .foregroundStyle(mac.isPaired ? Theme.green : .white.opacity(0.5))
                                 }
                                 Spacer()
-                                Image(systemName: "chevron.forward").foregroundStyle(.white.opacity(0.4))
+                                Image(systemName: "chevron.right").foregroundStyle(.white.opacity(0.4))
                             }
                             .padding(12)
                             .glass(radius: 26, interactive: true)
@@ -640,6 +655,7 @@ struct MacPickerView: View {
 // MARK: - Enter the Mac's code
 
 struct CodeEntryView: View {
+    @AppStorage(Lang.key) private var appLanguage = AppLanguage.system.rawValue
     @ObservedObject var client: ClickerClient
     let macName: String
     @State private var code = ""
@@ -653,14 +669,14 @@ struct CodeEntryView: View {
                 .frame(width: 96, height: 96)
                 .glassCircle(tint: Theme.secondary, strength: 0.35)
             VStack(spacing: 8) {
-                Text("חיבור אל")
+                Text(L("חיבור אל", "Connect to"))
                     .font(.system(size: 14, weight: .semibold))
                     .foregroundStyle(.white.opacity(0.5))
                 Text(macName)
                     .font(.system(size: 26, weight: .bold))
                     .multilineTextAlignment(.center)
                     .lineLimit(2)
-                Text("מקלידים את הקוד שמופיע בחלון של קליקר במק")
+                Text(L("מקלידים את הקוד שמופיע בחלון של קליקר במק", "Enter the code shown in the Clicker window on your Mac"))
                     .font(.system(size: 15))
                     .foregroundStyle(.white.opacity(0.6))
                     .multilineTextAlignment(.center)
@@ -673,7 +689,7 @@ struct CodeEntryView: View {
                     .foregroundStyle(Theme.laser)
                     .multilineTextAlignment(.center)
             }
-            Button("מק אחר") { client.showMacList() }
+            Button(L("מק אחר", "Other Mac")) { client.showMacList() }
                 .font(.system(size: 15, weight: .semibold))
                 .foregroundStyle(.white.opacity(0.7))
             Spacer()
@@ -717,5 +733,5 @@ struct CodeEntryView: View {
 
 #Preview {
     ContentView()
-        .environment(\.layoutDirection, .rightToLeft)
+        .environment(\.layoutDirection, Lang.direction)
 }

@@ -11,8 +11,10 @@
 		23C5098CA18415AB3D35CDF1 /* LaserPointer.swift in Sources */ = {isa = PBXBuildFile; fileRef = F95831529AF7F862D787690B /* LaserPointer.swift */; };
 		2931E07AA3310158594C8010 /* ContentView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 29496E65C4C28C70AC0AA6C8 /* ContentView.swift */; };
 		3AA5420FDF38EBEB02312493 /* ClickerProtocol.swift in Sources */ = {isa = PBXBuildFile; fileRef = 69E3796339939980910055CF /* ClickerProtocol.swift */; };
+		5366104AED172F5CF55422E3 /* Lang.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2B1C48E645945AA81B0C935A /* Lang.swift */; };
 		5E814A82353F8DE952BB704A /* ClickerProtocol.swift in Sources */ = {isa = PBXBuildFile; fileRef = 69E3796339939980910055CF /* ClickerProtocol.swift */; };
 		60390903FE41580C42FDBCFF /* SlideClickerApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3D5A9DA864390DA553F75A48 /* SlideClickerApp.swift */; };
+		70EF6CE3101EE88D1001B3BB /* Lang.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2B1C48E645945AA81B0C935A /* Lang.swift */; };
 		721DB025478AC1DCCB30D925 /* LaserMath.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5DECD405CF1717AF19031F29 /* LaserMath.swift */; };
 		74B8A4571FB5C29FD40D4055 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = F2EA59581D24D2C0D63D3CA4 /* Assets.xcassets */; };
 		7B1F2418A34A98D18B047273 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = C3A786F1D5CB2C33533A14A2 /* PrivacyInfo.xcprivacy */; };
@@ -29,6 +31,7 @@
 /* Begin PBXFileReference section */
 		260C30F4D276AAD9367E6C24 /* MacClicker.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = MacClicker.entitlements; sourceTree = "<group>"; };
 		29496E65C4C28C70AC0AA6C8 /* ContentView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ContentView.swift; sourceTree = "<group>"; };
+		2B1C48E645945AA81B0C935A /* Lang.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Lang.swift; sourceTree = "<group>"; };
 		3D5A9DA864390DA553F75A48 /* SlideClickerApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SlideClickerApp.swift; sourceTree = "<group>"; };
 		414DC2F6ABB8D32A23BA2A9A /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
 		42079C50911B3C508050978F /* ClickerServer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ClickerServer.swift; sourceTree = "<group>"; };
@@ -54,6 +57,7 @@
 			isa = PBXGroup;
 			children = (
 				69E3796339939980910055CF /* ClickerProtocol.swift */,
+				2B1C48E645945AA81B0C935A /* Lang.swift */,
 				517D95DE7DC70652BD3A6FF8 /* Theme.swift */,
 			);
 			path = Shared;
@@ -214,6 +218,7 @@
 			files = (
 				3AA5420FDF38EBEB02312493 /* ClickerProtocol.swift in Sources */,
 				A614794E9A51AEDB0681832A /* ClickerServer.swift in Sources */,
+				70EF6CE3101EE88D1001B3BB /* Lang.swift in Sources */,
 				B84849CE789D759570500653 /* LaserOverlay.swift in Sources */,
 				7FEA2A6CBB32057E10951A80 /* MacClickerApp.swift in Sources */,
 				8641E102F4CC64B26101F04F /* Theme.swift in Sources */,
@@ -227,6 +232,7 @@
 				87A7CBF647428A7FB92BD683 /* ClickerClient.swift in Sources */,
 				5E814A82353F8DE952BB704A /* ClickerProtocol.swift in Sources */,
 				2931E07AA3310158594C8010 /* ContentView.swift in Sources */,
+				5366104AED172F5CF55422E3 /* Lang.swift in Sources */,
 				721DB025478AC1DCCB30D925 /* LaserMath.swift in Sources */,
 				23C5098CA18415AB3D35CDF1 /* LaserPointer.swift in Sources */,
 				60390903FE41580C42FDBCFF /* SlideClickerApp.swift in Sources */,
@@ -273,7 +279,7 @@
 				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
 				CODE_SIGN_STYLE = Automatic;
 				COPY_PHASE_STRIP = NO;
-				CURRENT_PROJECT_VERSION = 5;
+				CURRENT_PROJECT_VERSION = 6;
 				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
 				DEVELOPMENT_TEAM = 6R6WU3R8XA;
 				ENABLE_NS_ASSERTIONS = NO;
@@ -388,7 +394,7 @@
 				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
 				CODE_SIGN_STYLE = Automatic;
 				COPY_PHASE_STRIP = NO;
-				CURRENT_PROJECT_VERSION = 5;
+				CURRENT_PROJECT_VERSION = 6;
 				DEBUG_INFORMATION_FORMAT = dwarf;
 				DEVELOPMENT_TEAM = 6R6WU3R8XA;
 				ENABLE_STRICT_OBJC_MSGSEND = YES;
