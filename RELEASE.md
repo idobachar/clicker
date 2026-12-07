@@ -73,7 +73,7 @@
 
 ## גרסה 1.1: מצביע לייזר
 בניות 1.1 (3) של שתי האפליקציות הועלו ל-App Store Connect. מגישים אותן לבדיקה רק אחרי ש-1.0 אושרה.
-צילומי מסך מעודכנים: `docs/screenshots/iphone-3-remote.png`, `iphone-4-settings.png`, `mac-1.jpg`…`mac-3.jpg` (mac-3 מראה את הלייזר).
+צילומי מסך מעודכנים: `docs/screenshots/iphone-1…5-*.png` (עיצוב Liquid Glass, iphone-4 = לייזר), `mac-1.jpg`…`mac-3.jpg` (mac-2 מראה את הלייזר).
 אחרי שהגרסה יוצאת: למזג ל-main כדי שהאתר יציג את הלייזר.
 
 **מה חדש (iPhone):**

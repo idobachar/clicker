@@ -366,7 +366,7 @@ enum DemoSnapshot {
 
     static func scheduleIfRequested() {
         guard UserDefaults.standard.bool(forKey: "demoSnapshot") else { return }
-        DispatchQueue.main.asyncAfter(deadline: .now() + 2.5) {
+        DispatchQueue.main.asyncAfter(deadline: .now() + 7) {
             guard let window = NSApp.windows.first(where: { $0.isVisible && $0.contentView != nil && $0.level == .normal }) else { return }
             save(window, as: "clicker-window.png")
         }
