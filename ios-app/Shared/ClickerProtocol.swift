@@ -3,19 +3,25 @@ import Foundation
 
 /// Wire protocol shared by the iPhone and Mac apps (newline-terminated UTF-8 lines over TCP).
 ///
-///   Mac → iPhone (on connect):  "server <macID> 2"
+///   Mac → iPhone (on connect):  "server <macID> <version>"
 ///                               "challenge <nonceHex>"
 ///   iPhone → Mac:  "auth <deviceID> <hmacHex> <device name…>"   (already paired)
 ///                  "pair <code> <deviceID> <device name…>"       (first time, code shown on the Mac)
 ///   Mac → iPhone:  "ok" | "paired <secretHex>" | "auth-failed" | "pair-failed" | "need-pair"
 ///   After "ok"/"paired":  iPhone → Mac  "next" | "prev" | "ping"
+///   Version 3 adds the laser pointer:
+///     Mac → iPhone   "screen <aspect>"       (width / height of the screen the dot is drawn on)
+///     iPhone → Mac   "laser <x> <y>"         (0…1 from the top-left corner; shows / moves the dot)
+///                    "laser-off"             (hides it; the Mac also hides it after a short silence)
 ///
 /// The shared secret never travels after pairing: each session proves it with
 /// HMAC-SHA256(secret, "slideclicker-auth:" + nonce + ":" + deviceID).
 enum ClickerProtocol {
     static let serviceType = "_slideclicker._tcp"
     static let defaultPort: UInt16 = 52345
-    static let version = 2
+    static let version = 3
+    /// First protocol version with the laser pointer.
+    static let laserVersion = 3
     static let codeLength = 6
 
     static func authProof(secretHex: String, nonceHex: String, deviceID: String) -> String? {

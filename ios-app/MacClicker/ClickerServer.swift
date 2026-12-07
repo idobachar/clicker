@@ -39,6 +39,23 @@ final class ClickerServer: ObservableObject {
     @Published private(set) var accessibilityGranted = CGPreflightPostEventAccess()
     @Published private(set) var lastEvent: String?
     @Published private(set) var commandCount = 0
+    @Published var laserEnabled: Bool {
+        didSet {
+            defaults.set(laserEnabled, forKey: "laserEnabled")
+            if !laserEnabled { laser.hide() }
+        }
+    }
+    /// 0 = automatic. See LaserOverlay.preferredDisplayID.
+    @Published var laserDisplayID: CGDirectDisplayID {
+        didSet {
+            defaults.set(Int(laserDisplayID), forKey: "laserDisplayID")
+            laser.preferredDisplayID = laserDisplayID
+            laser.hide()
+            broadcastScreen()
+        }
+    }
+
+    let laser = LaserOverlay()
 
     let serviceName: String
     let macID: String
@@ -49,8 +66,11 @@ final class ClickerServer: ObservableObject {
     private var failedPairings = 0
     private var axTimer: Timer?
     private let defaults = UserDefaults.standard
+    private var screenObserver: NSObjectProtocol?
 
     init() {
+        laserEnabled = UserDefaults.standard.object(forKey: "laserEnabled") as? Bool ?? true
+        laserDisplayID = CGDirectDisplayID(UserDefaults.standard.integer(forKey: "laserDisplayID"))
         if let id = defaults.string(forKey: "macID") {
             macID = id
         } else {
@@ -75,6 +95,13 @@ final class ClickerServer: ObservableObject {
         axTimer = Timer.scheduledTimer(withTimeInterval: 2, repeats: true) { [weak self] _ in
             let granted = CGPreflightPostEventAccess() || Self.demoMode
             if self?.accessibilityGranted != granted { self?.accessibilityGranted = granted }
+        }
+        laser.preferredDisplayID = laserDisplayID
+        screenObserver = NotificationCenter.default.addObserver(
+            forName: NSApplication.didChangeScreenParametersNotification, object: nil, queue: .main
+        ) { [weak self] _ in
+            self?.laser.hide()
+            self?.broadcastScreen()
         }
         startListener()
     }
@@ -173,6 +200,7 @@ final class ClickerServer: ObservableObject {
 
     fileprivate func connectionClosed(_ conn: Connection) {
         connections[conn.id] = nil
+        if conn.deviceID != nil { laser.hide() }
         sessionChanged(conn)
     }
 
@@ -216,6 +244,24 @@ final class ClickerServer: ObservableObject {
         default:
             break
         }
+    }
+
+    fileprivate func pointLaser(x: Double, y: Double, from name: String) {
+        guard laserEnabled else { return }
+        if !laser.isVisible { record("🔴 לייזר · \(name)") }
+        laser.show(x: x, y: y)
+    }
+
+    fileprivate func hideLaser() {
+        laser.hide()
+    }
+
+    fileprivate var screenLine: String {
+        String(format: "screen %.4f", laser.aspect)
+    }
+
+    private func broadcastScreen() {
+        for conn in connections.values where conn.deviceID != nil { conn.sendScreen() }
     }
 
     fileprivate func record(_ text: String) {
@@ -309,6 +355,10 @@ private final class Connection {
         receive()
     }
 
+    func sendScreen() {
+        send(server.screenLine)
+    }
+
     func close() {
         guard !closed else { return }
         closed = true
@@ -347,7 +397,9 @@ private final class Connection {
     }
 
     private func handle(_ line: String) {
-        logger.debug("recv #\(self.id): \(line.split(separator: " ").first ?? "", privacy: .public)")
+        if !line.hasPrefix("laser ") {
+            logger.debug("recv #\(self.id): \(line.split(separator: " ").first ?? "", privacy: .public)")
+        }
         let parts = line.split(separator: " ", maxSplits: 3, omittingEmptySubsequences: true).map(String.init)
         guard let command = parts.first?.lowercased() else { return }
 
@@ -360,6 +412,7 @@ private final class Connection {
                 deviceID = parts[1]
                 name = devName
                 send("ok")
+                sendScreen()
                 server.record("📱 \(devName) התחבר")
                 server.sessionChanged(self)
             } else {
@@ -372,6 +425,7 @@ private final class Connection {
                 deviceID = parts[2]
                 name = devName
                 send("paired \(secret)")
+                sendScreen()
                 server.sessionChanged(self)
             } else {
                 send("pair-failed")
@@ -380,6 +434,12 @@ private final class Connection {
         case "next", "prev":
             guard deviceID != nil else { return send("need-pair") }
             server.perform(command, from: name)
+        case "laser" where parts.count >= 3:
+            guard deviceID != nil, let x = Double(parts[1]), let y = Double(parts[2]) else { return }
+            server.pointLaser(x: x, y: y, from: name)
+        case "laser-off":
+            guard deviceID != nil else { return }
+            server.hideLaser()
         default:
             return
         }

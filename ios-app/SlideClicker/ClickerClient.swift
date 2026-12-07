@@ -24,6 +24,10 @@ final class ClickerClient: ObservableObject {
     @Published private(set) var status: Status = .searching
     @Published private(set) var macs: [MacInfo] = []
     @Published private(set) var pairingError: String?
+    /// The connected Mac's app understands the laser pointer (protocol 3+).
+    @Published private(set) var laserSupported = false
+    /// Width / height of the Mac screen the laser dot is drawn on.
+    @Published private(set) var screenAspect: Double = 16.0 / 10.0
 
     private let queue = DispatchQueue(label: "slideclicker.client")
     private var browser: NWBrowser?
@@ -39,6 +43,7 @@ final class ClickerClient: ObservableObject {
     private var serverMacID: String?
     private var nonce: String?
     private var authenticated = false
+    private var serverVersion = 0
 
     private let deviceID: String = {
         let key = "deviceID"
@@ -133,6 +138,15 @@ final class ClickerClient: ObservableObject {
         return true
     }
 
+    /// Laser lines: fire-and-forget, any thread, dropped when not connected.
+    func sendLaser(_ line: String) {
+        queue.async {
+            guard self.authenticated, self.serverVersion >= ClickerProtocol.laserVersion,
+                  let connection = self.connection, connection.state == .ready else { return }
+            connection.send(content: Data((line + "\n").utf8), completion: .idempotent)
+        }
+    }
+
     // MARK: Browser
 
     private var browserIsDead: Bool {
@@ -225,6 +239,7 @@ final class ClickerClient: ObservableObject {
         nonce = nil
         serverMacID = nil
         authenticated = false
+        serverVersion = 0
 
         let tcp = NWProtocolTCP.Options()
         tcp.enableKeepalive = true
@@ -283,6 +298,11 @@ final class ClickerClient: ObservableObject {
         switch command {
         case "server" where parts.count >= 2:
             serverMacID = parts[1]
+            serverVersion = parts.count >= 3 ? Int(parts[2]) ?? 0 : 0
+        case "screen" where parts.count >= 2:
+            if let aspect = Double(parts[1]), aspect.isFinite, aspect > 0.2, aspect < 6 {
+                DispatchQueue.main.async { self.screenAspect = aspect }
+            }
         case "challenge" where parts.count >= 2:
             nonce = parts[1]
             authenticateOrAskForCode(on: conn)
@@ -322,6 +342,8 @@ final class ClickerClient: ObservableObject {
         authenticated = true
         if let id = serverMacID ?? targetID { UserDefaults.standard.set(id, forKey: "lastMacID") }
         publishError(nil)
+        let laser = serverVersion >= ClickerProtocol.laserVersion
+        DispatchQueue.main.async { if self.laserSupported != laser { self.laserSupported = laser } }
         publish(.connected(targetName))
     }
 

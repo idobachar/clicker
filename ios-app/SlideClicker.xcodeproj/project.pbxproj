@@ -8,16 +8,19 @@
 
 /* Begin PBXBuildFile section */
 		1F23E61770BCBA116E1529AC /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = 414DC2F6ABB8D32A23BA2A9A /* PrivacyInfo.xcprivacy */; };
+		23C5098CA18415AB3D35CDF1 /* LaserPointer.swift in Sources */ = {isa = PBXBuildFile; fileRef = F95831529AF7F862D787690B /* LaserPointer.swift */; };
 		2931E07AA3310158594C8010 /* ContentView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 29496E65C4C28C70AC0AA6C8 /* ContentView.swift */; };
 		3AA5420FDF38EBEB02312493 /* ClickerProtocol.swift in Sources */ = {isa = PBXBuildFile; fileRef = 69E3796339939980910055CF /* ClickerProtocol.swift */; };
 		5E814A82353F8DE952BB704A /* ClickerProtocol.swift in Sources */ = {isa = PBXBuildFile; fileRef = 69E3796339939980910055CF /* ClickerProtocol.swift */; };
 		60390903FE41580C42FDBCFF /* SlideClickerApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3D5A9DA864390DA553F75A48 /* SlideClickerApp.swift */; };
+		721DB025478AC1DCCB30D925 /* LaserMath.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5DECD405CF1717AF19031F29 /* LaserMath.swift */; };
 		74B8A4571FB5C29FD40D4055 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = F2EA59581D24D2C0D63D3CA4 /* Assets.xcassets */; };
 		7B1F2418A34A98D18B047273 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = C3A786F1D5CB2C33533A14A2 /* PrivacyInfo.xcprivacy */; };
 		7FEA2A6CBB32057E10951A80 /* MacClickerApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = B0B5ED6D5EF7B36E2CC63FD1 /* MacClickerApp.swift */; };
 		87A7CBF647428A7FB92BD683 /* ClickerClient.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA6C6F67E6BF2D8BC3351DA4 /* ClickerClient.swift */; };
 		8AD687700E160BAA7C144013 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = E16EEE3F42930994D1D9196F /* Assets.xcassets */; };
 		A614794E9A51AEDB0681832A /* ClickerServer.swift in Sources */ = {isa = PBXBuildFile; fileRef = 42079C50911B3C508050978F /* ClickerServer.swift */; };
+		B84849CE789D759570500653 /* LaserOverlay.swift in Sources */ = {isa = PBXBuildFile; fileRef = 97C89AA9E7140C8E9E69FCE2 /* LaserOverlay.swift */; };
 		BDF3DB494826FAADFC4DA72B /* VolumeButtons.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4269AB50743472EA4C975CCF /* VolumeButtons.swift */; };
 /* End PBXBuildFile section */
 
@@ -28,9 +31,11 @@
 		414DC2F6ABB8D32A23BA2A9A /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
 		42079C50911B3C508050978F /* ClickerServer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ClickerServer.swift; sourceTree = "<group>"; };
 		4269AB50743472EA4C975CCF /* VolumeButtons.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VolumeButtons.swift; sourceTree = "<group>"; };
+		5DECD405CF1717AF19031F29 /* LaserMath.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LaserMath.swift; sourceTree = "<group>"; };
 		63281710E495ED11C11CF294 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
 		69E3796339939980910055CF /* ClickerProtocol.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ClickerProtocol.swift; sourceTree = "<group>"; };
 		8A42CD7DCFA8C93647886804 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
+		97C89AA9E7140C8E9E69FCE2 /* LaserOverlay.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LaserOverlay.swift; sourceTree = "<group>"; };
 		AA6C6F67E6BF2D8BC3351DA4 /* ClickerClient.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ClickerClient.swift; sourceTree = "<group>"; };
 		B0B5ED6D5EF7B36E2CC63FD1 /* MacClickerApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MacClickerApp.swift; sourceTree = "<group>"; };
 		C3A786F1D5CB2C33533A14A2 /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
@@ -38,6 +43,7 @@
 		DE3A6737935BE38C00ECA626 /* SlideClicker.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = SlideClicker.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		E16EEE3F42930994D1D9196F /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		F2EA59581D24D2C0D63D3CA4 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
+		F95831529AF7F862D787690B /* LaserPointer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LaserPointer.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXGroup section */
@@ -55,6 +61,7 @@
 				E16EEE3F42930994D1D9196F /* Assets.xcassets */,
 				42079C50911B3C508050978F /* ClickerServer.swift */,
 				63281710E495ED11C11CF294 /* Info.plist */,
+				97C89AA9E7140C8E9E69FCE2 /* LaserOverlay.swift */,
 				260C30F4D276AAD9367E6C24 /* MacClicker.entitlements */,
 				B0B5ED6D5EF7B36E2CC63FD1 /* MacClickerApp.swift */,
 				414DC2F6ABB8D32A23BA2A9A /* PrivacyInfo.xcprivacy */,
@@ -88,6 +95,8 @@
 				AA6C6F67E6BF2D8BC3351DA4 /* ClickerClient.swift */,
 				29496E65C4C28C70AC0AA6C8 /* ContentView.swift */,
 				8A42CD7DCFA8C93647886804 /* Info.plist */,
+				5DECD405CF1717AF19031F29 /* LaserMath.swift */,
+				F95831529AF7F862D787690B /* LaserPointer.swift */,
 				C3A786F1D5CB2C33533A14A2 /* PrivacyInfo.xcprivacy */,
 				3D5A9DA864390DA553F75A48 /* SlideClickerApp.swift */,
 				4269AB50743472EA4C975CCF /* VolumeButtons.swift */,
@@ -201,6 +210,7 @@
 			files = (
 				3AA5420FDF38EBEB02312493 /* ClickerProtocol.swift in Sources */,
 				A614794E9A51AEDB0681832A /* ClickerServer.swift in Sources */,
+				B84849CE789D759570500653 /* LaserOverlay.swift in Sources */,
 				7FEA2A6CBB32057E10951A80 /* MacClickerApp.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
@@ -212,6 +222,8 @@
 				87A7CBF647428A7FB92BD683 /* ClickerClient.swift in Sources */,
 				5E814A82353F8DE952BB704A /* ClickerProtocol.swift in Sources */,
 				2931E07AA3310158594C8010 /* ContentView.swift in Sources */,
+				721DB025478AC1DCCB30D925 /* LaserMath.swift in Sources */,
+				23C5098CA18415AB3D35CDF1 /* LaserPointer.swift in Sources */,
 				60390903FE41580C42FDBCFF /* SlideClickerApp.swift in Sources */,
 				BDF3DB494826FAADFC4DA72B /* VolumeButtons.swift in Sources */,
 			);
@@ -255,7 +267,7 @@
 				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
 				CODE_SIGN_STYLE = Automatic;
 				COPY_PHASE_STRIP = NO;
-				CURRENT_PROJECT_VERSION = 2;
+				CURRENT_PROJECT_VERSION = 3;
 				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
 				DEVELOPMENT_TEAM = 6R6WU3R8XA;
 				ENABLE_NS_ASSERTIONS = NO;
@@ -270,7 +282,7 @@
 				GCC_WARN_UNUSED_VARIABLE = YES;
 				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
 				MACOSX_DEPLOYMENT_TARGET = 14.0;
-				MARKETING_VERSION = 1.0;
+				MARKETING_VERSION = 1.1;
 				MTL_ENABLE_DEBUG_INFO = NO;
 				MTL_FAST_MATH = YES;
 				PRODUCT_NAME = "$(TARGET_NAME)";
@@ -370,7 +382,7 @@
 				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
 				CODE_SIGN_STYLE = Automatic;
 				COPY_PHASE_STRIP = NO;
-				CURRENT_PROJECT_VERSION = 2;
+				CURRENT_PROJECT_VERSION = 3;
 				DEBUG_INFORMATION_FORMAT = dwarf;
 				DEVELOPMENT_TEAM = 6R6WU3R8XA;
 				ENABLE_STRICT_OBJC_MSGSEND = YES;
@@ -391,7 +403,7 @@
 				GCC_WARN_UNUSED_VARIABLE = YES;
 				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
 				MACOSX_DEPLOYMENT_TARGET = 14.0;
-				MARKETING_VERSION = 1.0;
+				MARKETING_VERSION = 1.1;
 				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
 				MTL_FAST_MATH = YES;
 				ONLY_ACTIVE_ARCH = YES;

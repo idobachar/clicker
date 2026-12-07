@@ -48,6 +48,7 @@ struct ServerPanel: View {
             if !server.accessibilityGranted { accessibilityCard }
             pairingCard
             devicesSection
+            laserSection
             Divider()
             footer
         }
@@ -134,6 +135,23 @@ struct ServerPanel: View {
         }
         if let event = server.lastEvent {
             Text(event).font(.caption).foregroundStyle(.secondary).lineLimit(1)
+        }
+    }
+
+    private var laserSection: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Toggle("מצביע לייזר מהאייפון", isOn: $server.laserEnabled)
+                .toggleStyle(.checkbox)
+                .font(.callout)
+            if server.laserEnabled && NSScreen.screens.count > 1 {
+                Picker("מסך", selection: $server.laserDisplayID) {
+                    Text("אוטומטי (מסך חיצוני)").tag(CGDirectDisplayID(0))
+                    ForEach(NSScreen.screens, id: \.self) { screen in
+                        Text(screen.localizedName).tag(LaserOverlay.displayID(of: screen))
+                    }
+                }
+                .font(.caption)
+            }
         }
     }
 

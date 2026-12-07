@@ -10,6 +10,7 @@ enum AppLinks {
 struct ContentView: View {
     @StateObject private var client = ClickerClient()
     @StateObject private var volume = VolumeButtonObserver()
+    @StateObject private var laser = LaserPointer()
     #if PERSONAL_BUILD
     @StateObject private var lock = LockMonitor()
     @AppStorage("keepAliveWhenLocked") private var keepAliveWhenLocked = false
@@ -17,6 +18,8 @@ struct ContentView: View {
     @Environment(\.scenePhase) private var scenePhase
 
     @AppStorage("volumeButtonsEnabled") private var volumeButtonsEnabled = false
+    @AppStorage("laserSensitivity") private var laserSensitivity = 0.6
+    @AppStorage("laserUseCalibration") private var laserUseCalibration = false
     @State private var commandCount = 0
     @State private var flash = false
     @State private var pocketMode = false
@@ -58,6 +61,8 @@ struct ContentView: View {
             volume.activate()
             client.start()
             haptic.prepare()
+            laser.send = { [weak client] line in client?.sendLaser(line) }
+            configureLaser()
             updateArming()
         }
         .onChange(of: scenePhase) { _, phase in
@@ -84,9 +89,15 @@ struct ContentView: View {
                 break
             }
             updateArming()
+            updateLaser()
         }
         .onChange(of: volumeButtonsEnabled) { _, _ in updateArming() }
-        .onChange(of: client.status) { _, _ in updateArming() }
+        .onChange(of: client.status) { _, _ in updateArming(); updateLaser() }
+        .onChange(of: client.laserSupported) { _, _ in updateLaser() }
+        .onChange(of: pocketMode) { _, _ in updateLaser() }
+        .onChange(of: client.screenAspect) { _, _ in configureLaser() }
+        .onChange(of: laserSensitivity) { _, _ in configureLaser() }
+        .onChange(of: laserUseCalibration) { _, _ in configureLaser() }
         #if PERSONAL_BUILD
         .onChange(of: keepAliveWhenLocked) { _, newValue in
             volume.keepAliveWhenLocked = newValue
@@ -111,8 +122,16 @@ struct ContentView: View {
                 .scaleEffect(flash ? 1.12 : 1)
                 .animation(.spring(duration: 0.2), value: flash)
                 .accessibilityLabel("\(commandCount) פקודות נשלחו")
-            bigButton(title: "הבא", icon: "chevron.right", color: .green, height: 220) { fire("next") }
-            bigButton(title: "הקודם", icon: "chevron.left", color: .orange, height: 110) { fire("prev") }
+            if showsLaser {
+                bigButton(title: "הבא", icon: "chevron.right", color: .green, height: 200) { fire("next") }
+                HStack(spacing: 12) {
+                    bigButton(title: "הקודם", icon: "chevron.left", color: .orange, height: 120, fontSize: 26) { fire("prev") }
+                    laserButton
+                }
+            } else {
+                bigButton(title: "הבא", icon: "chevron.right", color: .green, height: 220) { fire("next") }
+                bigButton(title: "הקודם", icon: "chevron.left", color: .orange, height: 110) { fire("prev") }
+            }
             HStack {
                 Button { enterPocketMode() } label: {
                     Label("מצב כיס", systemImage: "moon.fill")
@@ -150,16 +169,79 @@ struct ContentView: View {
         .background((isConnected ? Color.green : .yellow).opacity(0.15), in: RoundedRectangle(cornerRadius: 18))
     }
 
+    // MARK: Laser pointer
+
+    private var showsLaser: Bool { client.laserSupported && laser.isAvailable }
+
+    /// Hold to show the dot on the Mac, move the phone to move it, let go to hide it.
+    private var laserButton: some View {
+        VStack(spacing: 6) {
+            Image(systemName: laser.isPointing ? "smallcircle.filled.circle.fill" : "smallcircle.filled.circle")
+                .font(.system(size: 30, weight: .bold))
+            Text(laser.isPointing ? "מצביע..." : "לייזר")
+                .font(.system(size: 22, weight: .bold))
+            Text("להחזיק ולהזיז")
+                .font(.caption2)
+                .opacity(0.8)
+        }
+        .foregroundStyle(.white)
+        .frame(maxWidth: .infinity, minHeight: 133)
+        .background(
+            RoundedRectangle(cornerRadius: 28)
+                .fill(Color.red.opacity(laser.isPointing ? 1 : 0.75))
+                .shadow(color: .red.opacity(laser.isPointing ? 0.8 : 0), radius: 16)
+        )
+        .scaleEffect(laser.isPointing ? 0.97 : 1)
+        .animation(.easeOut(duration: 0.12), value: laser.isPointing)
+        .opacity(isConnected ? 1 : 0.4)
+        .contentShape(Rectangle())
+        .gesture(
+            DragGesture(minimumDistance: 0)
+                .onChanged { _ in
+                    guard isConnected, !laser.isPointing else { return }
+                    laser.begin()
+                    haptic.impactOccurred()
+                    haptic.prepare()
+                }
+                .onEnded { _ in laser.end() }
+        )
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("מצביע לייזר")
+        .accessibilityHint("להחזיק ולהזיז את האייפון כדי להזיז נקודה אדומה על המסך של המק")
+        .accessibilityAddTraits(.isButton)
+    }
+
+    private func configureLaser() {
+        laser.aspect = client.screenAspect
+        laser.span = 75 - 50 * laserSensitivity   // 25°…75° across the screen
+        laser.useCalibration = laserUseCalibration
+    }
+
+    /// The sensors run only while the laser can actually be used.
+    private func updateLaser() {
+        if showsLaser && isConnected && scenePhase == .active && !pocketMode {
+            laser.activate()
+        } else {
+            laser.deactivate()
+        }
+    }
+
     private var hint: String {
-        volumeButtonsEnabled
+        if showsLaser {
+            return laser.isPointing
+                ? "מזיזים את האייפון, הנקודה זזה על המסך"
+                : "מכוונים את ראש האייפון אל המסך ומחזיקים את \"לייזר\""
+        }
+        return volumeButtonsEnabled
             ? "אפשר גם בכפתורי הווליום: למעלה = הבא, למטה = הקודם"
             : "פותחים את המצגת במק, נכנסים למסך מלא ולוחצים עליה פעם אחת"
     }
 
-    private func bigButton(title: String, icon: String, color: Color, height: CGFloat, action: @escaping () -> Void) -> some View {
+    private func bigButton(title: String, icon: String, color: Color, height: CGFloat, fontSize: CGFloat = 36,
+                           action: @escaping () -> Void) -> some View {
         Button(action: action) {
             Label(title, systemImage: icon)
-                .font(.system(size: 36, weight: .bold))
+                .font(.system(size: fontSize, weight: .bold))
                 .frame(maxWidth: .infinity, minHeight: height)
         }
         .buttonStyle(.borderedProminent)
@@ -186,6 +268,33 @@ struct ContentView: View {
                     Text("גרסה אישית בלבד, לא קיים בגרסת האפסטור.")
                 }
                 #endif
+                if showsLaser {
+                    Section {
+                        VStack(alignment: .leading) {
+                            Text("רגישות")
+                            HStack {
+                                Image(systemName: "tortoise")
+                                Slider(value: $laserSensitivity, in: 0...1)
+                                Image(systemName: "hare")
+                            }
+                        }
+                        Toggle("מצב מכויל", isOn: $laserUseCalibration)
+                        if laserUseCalibration {
+                            Button {
+                                laser.calibrate()
+                                haptic.impactOccurred()
+                            } label: {
+                                Label(laser.isCalibrated ? "כיול מחדש" : "כיול עכשיו", systemImage: "scope")
+                            }
+                        }
+                    } header: {
+                        Text("מצביע לייזר")
+                    } footer: {
+                        Text(laserUseCalibration
+                             ? "מכוונים את ראש האייפון למרכז המסך ולוחצים \"כיול\". מעכשיו הנקודה מופיעה איפה שמכוונים. אם היא זזה עם הזמן, מכיילים שוב."
+                             : "בכל לחיצה הנקודה מתחילה במרכז המסך וזזה יחד עם האייפון.")
+                    }
+                }
                 Section {
                     if case let .connected(name) = client.status {
                         LabeledContent("מחובר ל", value: name)
