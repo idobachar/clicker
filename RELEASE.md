@@ -71,6 +71,23 @@
 
 **מילות מפתח:** מצגת,שקופיות,שלט,קליקר,keynote,powerpoint,הרצאה,presenter,remote,slides
 
+## גרסה 1.1: מצביע לייזר
+בניות 1.1 (3) של שתי האפליקציות הועלו ל-App Store Connect. מגישים אותן לבדיקה רק אחרי ש-1.0 אושרה.
+צילומי מסך מעודכנים: `docs/screenshots/iphone-3-remote.png`, `iphone-4-settings.png`, `mac-1.jpg`…`mac-3.jpg` (mac-3 מראה את הלייזר).
+אחרי שהגרסה יוצאת: למזג ל-main כדי שהאתר יציג את הלייזר.
+
+**מה חדש (iPhone):**
+> חדש: מצביע לייזר! מחזיקים את כפתור "לייזר", מכוונים את האייפון אל המסך, ונקודה אדומה זוהרת זזה על השקופית במק. בהגדרות: רגישות ומצב מכויל. צריך את "קליקר למק" בגרסה 1.1 ומעלה.
+
+**מה חדש (Mac):**
+> חדש: מצביע לייזר מהאייפון. נקודה אדומה מופיעה מעל המצגת, גם במסך מלא ובמקרן. אפשר לבחור על איזה מסך היא תופיע, או לכבות אותה מהתפריט.
+
+**שורה נוספת לתיאור בחנות (אחרי "כפתורים גדולים"):**
+> • מצביע לייזר: מכוונים את האייפון ונקודה אדומה מופיעה על המסך
+
+**תוספת ל-App Review notes:**
+> Laser pointer (new in 1.1): hold the red "Laser" button on the iPhone and move the phone; a red dot is drawn on the Mac in a click-through overlay window above the slideshow. It uses Core Motion (no camera, no location) and does not move the system cursor. Requires the Mac app 1.1.
+
 ## עדכון גרסה
 מעלים את `CURRENT_PROJECT_VERSION` ב-[project.yml](ios-app/project.yml) (ואת `MARKETING_VERSION` לגרסה חדשה), ומריצים שוב את שני הסקריפטים.
 
