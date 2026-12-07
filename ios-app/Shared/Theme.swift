@@ -128,3 +128,33 @@ struct PulseDot: View {
         }
     }
 }
+
+/// The Clicker mark: a "C" ring opening forward, with a laser dot inside.
+struct BrandMark: View {
+    var size: CGFloat = 40
+    var background = true
+
+    var body: some View {
+        ZStack {
+            if background {
+                RoundedRectangle(cornerRadius: size * 0.225, style: .continuous)
+                    .fill(LinearGradient(colors: [Color(white: 0.16), Color(white: 0.03)], startPoint: .top, endPoint: .bottom))
+                    .overlay(RoundedRectangle(cornerRadius: size * 0.225, style: .continuous).stroke(.white.opacity(0.14), lineWidth: 0.5))
+            }
+            Circle()
+                .trim(from: 0.1, to: 0.9)
+                .stroke(AngularGradient(colors: [Color(red: 0.2, green: 0.9, blue: 1), Color(red: 0.25, green: 0.4, blue: 1),
+                                                 Color(red: 0.7, green: 0.35, blue: 1), Color(red: 0.2, green: 0.9, blue: 1)],
+                                        center: .center),
+                        style: StrokeStyle(lineWidth: size * 0.127, lineCap: .round))
+                .frame(width: size * 0.547, height: size * 0.547)
+            Circle()
+                .fill(RadialGradient(colors: [Color(red: 1, green: 0.25, blue: 0.3).opacity(0.9), .clear],
+                                     center: .center, startRadius: 0, endRadius: size * 0.127))
+                .frame(width: size * 0.254, height: size * 0.254)
+            Circle().fill(.white).frame(width: size * 0.072, height: size * 0.072)
+        }
+        .frame(width: size, height: size)
+        .environment(\.layoutDirection, .leftToRight)
+    }
+}

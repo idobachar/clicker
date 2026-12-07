@@ -27,15 +27,11 @@ struct MacClickerApp: App {
                 .frame(width: 360)
                 .environment(\.layoutDirection, .rightToLeft)
         } label: {
-            Image(systemName: menuIcon)
+            Image(nsImage: MenuBarIcon.image(attention: !server.accessibilityGranted))
         }
         .menuBarExtraStyle(.window)
     }
 
-    private var menuIcon: String {
-        if !server.accessibilityGranted { return "exclamationmark.triangle" }
-        return server.sessions.contains { $0.authenticated } ? "play.rectangle.fill" : "play.rectangle"
-    }
 }
 
 struct ServerPanel: View {
@@ -63,15 +59,7 @@ struct ServerPanel: View {
 
     private var header: some View {
         HStack(spacing: 12) {
-            ZStack {
-                RoundedRectangle(cornerRadius: 11, style: .continuous)
-                    .fill(LinearGradient(colors: [Theme.accent, Theme.accent, Theme.secondary],
-                                         startPoint: .topLeading, endPoint: .bottomTrailing))
-                Image(systemName: "chevron.forward.2")
-                    .font(.system(size: 17, weight: .bold))
-                    .foregroundStyle(.white)
-            }
-            .frame(width: 40, height: 40)
+            BrandMark(size: 40)
             VStack(alignment: .leading, spacing: 2) {
                 Text("קליקר")
                     .font(.system(size: 17, weight: .bold))
@@ -324,6 +312,31 @@ struct ServerPanel: View {
             if live > 0 { return live == 1 ? "אייפון מחובר" : "\(live) מכשירים מחוברים" }
             return "ממתין לאייפון · \"\(server.serviceName)\""
         }
+    }
+}
+
+/// The brand mark as a menu bar template image (a "C" ring with a dot; a gap in the dot when attention is needed).
+enum MenuBarIcon {
+    static func image(attention: Bool) -> NSImage {
+        let image = NSImage(size: NSSize(width: 18, height: 18), flipped: false) { rect in
+            let center = CGPoint(x: rect.midX, y: rect.midY)
+            let ring = NSBezierPath()
+            ring.appendArc(withCenter: center, radius: 6.2, startAngle: 36, endAngle: 324)
+            ring.lineWidth = 2.4
+            ring.lineCapStyle = .round
+            NSColor.black.setStroke()
+            ring.stroke()
+            NSColor.black.setFill()
+            if attention {
+                NSBezierPath(rect: NSRect(x: center.x - 0.9, y: center.y - 0.5, width: 1.8, height: 4)).fill()
+                NSBezierPath(ovalIn: NSRect(x: center.x - 0.9, y: center.y - 3, width: 1.8, height: 1.8)).fill()
+            } else {
+                NSBezierPath(ovalIn: NSRect(x: center.x - 1.7, y: center.y - 1.7, width: 3.4, height: 3.4)).fill()
+            }
+            return true
+        }
+        image.isTemplate = true
+        return image
     }
 }
 

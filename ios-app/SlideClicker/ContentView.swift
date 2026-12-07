@@ -120,155 +120,122 @@ struct ContentView: View {
     }
 
     // MARK: Main clicker screen
+    //
+    // Two big zones: the top two thirds is "next", the bottom third is "previous".
+    // The laser button floats on the seam between them, under the thumb.
 
     private var clicker: some View {
-        VStack(spacing: 14) {
-            statusBar
-            hud
-                .frame(maxWidth: .infinity)
-                .frame(height: 150)
-            nextPad
-            HStack(spacing: 14) {
-                prevPad
-                if showsLaser { laserTrigger }
-            }
-            .frame(height: 128)
-            footer
-        }
-        .padding(.horizontal, 18)
-        .padding(.top, 6)
-        .padding(.bottom, 10)
-    }
-
-    private var statusBar: some View {
-        HStack(spacing: 10) {
-            HStack(spacing: 6) {
-                PulseDot(color: isConnected ? Theme.green : Theme.amber)
-                VStack(alignment: .leading, spacing: 0) {
-                    Text(statusTitle)
-                        .font(.subheadline.weight(.semibold))
-                        .lineLimit(1)
-                    Text(statusSubtitle)
-                        .font(.caption2)
-                        .foregroundStyle(.secondary)
-                        .lineLimit(1)
+        GeometryReader { geo in
+            let insets = geo.safeAreaInsets
+            let total = geo.size.height + insets.top + insets.bottom
+            let gap: CGFloat = 6
+            let split = (total - gap * 3) * 0.62
+            ZStack(alignment: .top) {
+                VStack(spacing: gap) {
+                    nextZone(topInset: insets.top)
+                        .frame(height: split)
+                    prevZone(bottomInset: insets.bottom)
+                }
+                .padding(gap)
+                if showsLaser {
+                    laserTrigger
+                        .offset(y: gap + split - 46)
                 }
             }
-            .padding(.leading, 6)
-            .padding(.trailing, 16)
-            .frame(height: 48)
-            .glassCapsule()
-            Spacer(minLength: 0)
-            Button { showSettings = true } label: {
-                Image(systemName: "gearshape.fill")
-                    .font(.system(size: 19, weight: .medium))
-                    .frame(width: 48, height: 48)
-                    .glassCircle(interactive: true)
-            }
-            .buttonStyle(.plain)
-            .accessibilityLabel("הגדרות")
+            .ignoresSafeArea()
         }
     }
 
-    // MARK: HUD (timer, or the live laser preview)
-
-    @ViewBuilder
-    private var hud: some View {
-        if laser.isPointing {
-            LaserPreview(position: laser.position, aspect: client.screenAspect)
-                .transition(.opacity.combined(with: .scale(scale: 0.96)))
-        } else {
-            sessionHUD
-                .transition(.opacity)
-        }
-    }
-
-    private var sessionHUD: some View {
-        TimelineView(.periodic(from: .now, by: 1)) { context in
-            VStack(spacing: 4) {
-                Text(isConnected ? (talkStart == nil ? "מוכן להתחיל" : "זמן מצגת") : "מתחבר...")
-                    .font(.footnote.weight(.semibold))
-                    .foregroundStyle(.secondary)
-                Text(elapsedText(at: context.date))
-                    .font(.system(size: 72, weight: .thin, design: .rounded))
-                    .monospacedDigit()
-                    .contentTransition(.numericText())
-                    .environment(\.layoutDirection, .leftToRight)
-                Text("\(commandCount) מעברים")
-                    .font(.footnote.weight(.medium))
-                    .foregroundStyle(.secondary)
-                    .contentTransition(.numericText())
-                    .scaleEffect(flash ? 1.06 : 1)
-                    .animation(.spring(duration: 0.25), value: flash)
-            }
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
-        }
-        .contentShape(Rectangle())
-        .onLongPressGesture(minimumDuration: 0.6) {
-            withAnimation { talkStart = nil; commandCount = 0 }
-            haptic.impactOccurred()
-        }
-        .accessibilityElement(children: .combine)
-        .accessibilityHint("לחיצה ארוכה מאפסת את הטיימר")
-    }
-
-    private func elapsedText(at date: Date) -> String {
-        let seconds = Int(talkStart.map { date.timeIntervalSince($0) } ?? 0)
-        let h = seconds / 3600, m = seconds / 60 % 60, s = seconds % 60
-        return h > 0 ? String(format: "%d:%02d:%02d", h, m, s) : String(format: "%02d:%02d", m, s)
-    }
-
-    // MARK: Pads
-
-    private var nextPad: some View {
+    private func nextZone(topInset: CGFloat) -> some View {
         Button { fire("next") } label: {
-            VStack(spacing: 8) {
-                Image(systemName: "chevron.forward")
-                    .font(.system(size: 56, weight: .medium))
-                Text("הבא")
-                    .font(.title.weight(.semibold))
+            VStack(spacing: 0) {
+                topBar
+                    .padding(.top, max(topInset - 4, 12))
+                    .padding(.horizontal, 22)
+                Spacer(minLength: 0)
+                if laser.isPointing {
+                    LaserPreview(position: laser.position, aspect: client.screenAspect)
+                        .frame(height: 170)
+                        .padding(.horizontal, 36)
+                        .transition(.opacity.combined(with: .scale(scale: 0.94)))
+                } else {
+                    VStack(spacing: 6) {
+                        Image(systemName: "chevron.forward")
+                            .font(.system(size: 96, weight: .light))
+                        Text("הבא")
+                            .font(.title2.weight(.semibold))
+                    }
+                    .transition(.opacity)
+                }
+                Spacer(minLength: 0)
+                Spacer(minLength: 0).frame(height: showsLaser ? 50 : 0)
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .contentShape(Rectangle())
         }
-        .buttonStyle(GlassPadStyle(tint: Theme.accent, strength: 0.55, radius: 38))
+        .buttonStyle(GlassPadStyle(tint: laser.isPointing ? Theme.laser : Theme.accent, strength: 0.72, radius: 50))
         .disabled(!isConnected)
         .accessibilityLabel("השקופית הבאה")
     }
 
-    private var prevPad: some View {
-        Button { fire("prev") } label: {
-            VStack(spacing: 6) {
-                Image(systemName: "chevron.backward")
-                    .font(.system(size: 28, weight: .medium))
-                Text("הקודם")
-                    .font(.headline)
+    private func prevZone(bottomInset: CGFloat) -> some View {
+        ZStack(alignment: .bottom) {
+            Button { fire("prev") } label: {
+                VStack(spacing: 4) {
+                    Spacer(minLength: 0).frame(height: showsLaser ? 40 : 0)
+                    Image(systemName: "chevron.backward")
+                        .font(.system(size: 40, weight: .light))
+                    Text("הקודם")
+                        .font(.headline)
+                }
+                .foregroundStyle(.white.opacity(0.85))
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .contentShape(Rectangle())
             }
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
-            .contentShape(Rectangle())
+            .buttonStyle(GlassPadStyle(tint: nil, radius: 50))
+            .disabled(!isConnected)
+            .accessibilityLabel("השקופית הקודמת")
+
+            HStack {
+                cornerButton("gearshape.fill", label: "הגדרות") { showSettings = true }
+                Spacer()
+                cornerButton("moon.fill", label: "מצב כיס") { enterPocketMode() }
+            }
+            .padding(.horizontal, 18)
+            .padding(.bottom, max(bottomInset - 6, 16))
         }
-        .buttonStyle(GlassPadStyle(tint: nil, radius: 32))
-        .disabled(!isConnected)
-        .accessibilityLabel("השקופית הקודמת")
     }
 
-    private var footer: some View {
-        VStack(spacing: 8) {
-            Button { enterPocketMode() } label: {
-                Label("מצב כיס", systemImage: "moon.fill")
-                    .font(.subheadline.weight(.semibold))
-                    .padding(.horizontal, 18)
-                    .frame(height: 40)
-                    .glassCapsule(interactive: true)
-            }
-            .buttonStyle(.plain)
-            Text(hint)
-                .font(.caption)
-                .foregroundStyle(.secondary)
-                .multilineTextAlignment(.center)
-                .lineLimit(2)
-                .frame(minHeight: 30)
+    private func cornerButton(_ symbol: String, label: String, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Image(systemName: symbol)
+                .font(.system(size: 16, weight: .medium))
+                .foregroundStyle(.white.opacity(0.85))
+                .frame(width: 44, height: 44)
+                .glassCircle(interactive: true)
         }
+        .buttonStyle(.plain)
+        .accessibilityLabel(label)
+    }
+
+    /// Connected Mac on one side, the talk timer on the other.
+    private var topBar: some View {
+        HStack(spacing: 4) {
+            PulseDot(color: isConnected ? Theme.green : Theme.amber, size: 7)
+            Text(statusTitle)
+                .font(.subheadline.weight(.medium))
+                .lineLimit(1)
+            Spacer(minLength: 12)
+            TimelineView(.periodic(from: .now, by: 1)) { context in
+                Text(talkStart == nil ? "--:--" : elapsedText(at: context.date))
+                    .font(.system(.body, design: .rounded).weight(.medium))
+                    .monospacedDigit()
+                    .environment(\.layoutDirection, .leftToRight)
+            }
+            .opacity(isConnected ? 1 : 0)
+        }
+        .foregroundStyle(.white.opacity(0.85))
+        .accessibilityElement(children: .combine)
     }
 
     // MARK: Laser pointer
@@ -278,26 +245,20 @@ struct ContentView: View {
     /// Hold to show the dot on the Mac, move the phone to move it, let go to hide it.
     private var laserTrigger: some View {
         let on = laser.isPointing
-        return VStack(spacing: 6) {
-            ZStack {
-                Circle().stroke(.white.opacity(on ? 0.9 : 0.5), lineWidth: 2).frame(width: 34, height: 34)
-                Circle().fill(on ? .white : Theme.laser).frame(width: 12, height: 12)
-            }
-            .scaleEffect(on ? 1.12 : 1)
-            .frame(height: 40)
-            Text(on ? "מצביע" : "לייזר")
-                .font(.headline)
-            Text("להחזיק ולכוון")
-                .font(.caption2)
-                .foregroundStyle(.white.opacity(0.65))
+        return ZStack {
+            Circle()
+                .fill(LinearGradient(colors: [Color(red: 1, green: 0.32, blue: 0.36), Color(red: 0.86, green: 0.1, blue: 0.2)],
+                                     startPoint: .top, endPoint: .bottom))
+            Circle().stroke(.white.opacity(0.95), lineWidth: 2.5).frame(width: on ? 40 : 30)
+            Circle().fill(.white).frame(width: on ? 14 : 11)
         }
-        .foregroundStyle(.white)
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .glass(radius: 32, tint: Theme.laser, strength: on ? 0.75 : 0.35, interactive: true)
-        .scaleEffect(on ? 0.97 : 1)
-        .animation(.spring(duration: 0.25, bounce: 0.35), value: on)
+        .frame(width: 92, height: 92)
+        .overlay(Circle().stroke(Theme.ink, lineWidth: 6))
+        .shadow(color: Theme.laser.opacity(on ? 0.8 : 0.45), radius: on ? 30 : 18)
+        .scaleEffect(on ? 1.08 : 1)
+        .animation(.spring(duration: 0.3, bounce: 0.4), value: on)
         .opacity(isConnected ? 1 : 0.4)
-        .contentShape(RoundedRectangle(cornerRadius: 32, style: .continuous))
+        .contentShape(Circle())
         .gesture(
             DragGesture(minimumDistance: 0)
                 .onChanged { _ in
@@ -312,6 +273,12 @@ struct ContentView: View {
         .accessibilityLabel("מצביע לייזר")
         .accessibilityHint("להחזיק ולהזיז את האייפון כדי להזיז נקודה על המסך של המק")
         .accessibilityAddTraits(.isButton)
+    }
+
+    private func elapsedText(at date: Date) -> String {
+        let seconds = Int(talkStart.map { date.timeIntervalSince($0) } ?? 0)
+        let h = seconds / 3600, m = seconds / 60 % 60, sec = seconds % 60
+        return h > 0 ? String(format: "%d:%02d:%02d", h, m, sec) : String(format: "%02d:%02d", m, sec)
     }
 
     private func configureLaser() {
@@ -385,6 +352,11 @@ struct ContentView: View {
                              ? "מכוונים את ראש האייפון למרכז המסך ולוחצים \"כיול\". מעכשיו הנקודה מופיעה איפה שמכוונים. אם היא זזה עם הזמן, מכיילים שוב."
                              : "בכל לחיצה הנקודה מתחילה במרכז המסך וזזה יחד עם האייפון.")
                     }
+                }
+                Section {
+                    Button("איפוס טיימר המצגת") { talkStart = nil; commandCount = 0 }
+                } footer: {
+                    Text("הטיימר מתחיל בלחיצה הראשונה על \"הבא\".")
                 }
                 Section {
                     if case let .connected(name) = client.status {
