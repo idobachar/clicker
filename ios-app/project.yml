@@ -11,7 +11,7 @@ settings:
     DEVELOPMENT_TEAM: 6R6WU3R8XA
     CODE_SIGN_STYLE: Automatic
     MARKETING_VERSION: "1.0"
-    CURRENT_PROJECT_VERSION: "1"
+    CURRENT_PROJECT_VERSION: "2"
 targets:
   # iPhone app (App Store). The personal build adds the "also when locked" mode:
   #   install-iphone.sh passes PERSONAL_BUILD + Personal/Info.plist.

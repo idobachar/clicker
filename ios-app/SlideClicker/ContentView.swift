@@ -3,8 +3,8 @@ import UIKit
 
 enum AppLinks {
     /// Where people download the free Mac companion app.
-    static let macDownload = URL(string: "https://github.com/idobacharTAU/clicker/releases/latest")!
-    static let macDownloadLabel = "github.com/idobacharTAU/clicker"
+    static let macDownload = URL(string: "https://idobachartau.github.io/clicker/")!
+    static let macDownloadLabel = "idobachartau.github.io/clicker"
 }
 
 struct ContentView: View {
