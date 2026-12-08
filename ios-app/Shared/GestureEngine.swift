@@ -127,6 +127,10 @@ final class GestureEngine {
     /// Bumped whenever a different person becomes the presenter.
     private var presenterGeneration = 0
     private var historyGeneration = 0
+    /// After a swipe, the hand swinging back from where it ended is not a new command,
+    /// even when it waits out of frame or held out for a second or two first.
+    private var pendingReturn: (side: GestureSide, until: Double)?
+    static let returnWindow = 3.5
 
     /// The presenter is dropped (and the biggest person picked again) after this long unseen.
     private let lockTimeout = 2.0
@@ -145,6 +149,7 @@ final class GestureEngine {
         needsRelease = false
         cooldownUntil = -.infinity
         wristHistory = [:]
+        pendingReturn = nil
     }
 
     /// Feed one analysed frame. `time` is in seconds (any monotonic clock).
@@ -212,23 +217,30 @@ final class GestureEngine {
         if time < cooldownUntil {
             return GestureUpdate(phase: .rearm, command: nil, trackedIndex: index)
         }
+        if let pending = pendingReturn, time > pending.until { pendingReturn = nil }
         let right = swipeDirection(wristHistory[.right] ?? [])
         let left = swipeDirection(wristHistory[.left] ?? [])
         // Both hands sweeping apart or together (spreading arms, clapping) is not a command.
-        let direction: GestureSide?
+        let swipe: (side: GestureSide, start: Double)?
         switch (left, right) {
-        case let (l?, r?): direction = l == r ? l : nil
-        case let (l?, nil): direction = l
-        case let (nil, r?): direction = r
-        default: direction = nil
+        case let (l?, r?): swipe = l.side == r.side ? l : nil
+        case let (l?, nil): swipe = l
+        case let (nil, r?): swipe = r
+        default: swipe = nil
         }
-        guard let direction else {
+        guard let swipe else {
             return GestureUpdate(phase: .ready, command: nil, trackedIndex: index)
         }
-        // The hand swinging back afterwards must not fire the opposite command.
-        cooldownUntil = time + settings.cooldown
         wristHistory = [:]
-        return GestureUpdate(phase: .rearm, command: command(for: direction), trackedIndex: index)
+        // The swing back from the last swipe: it starts out on the side that swipe went to.
+        if let pending = pendingReturn, swipe.side != pending.side,
+           swipe.start * (pending.side == .right ? 1 : -1) > 0.4 {
+            pendingReturn = nil
+            return GestureUpdate(phase: .rearm, command: nil, trackedIndex: index)
+        }
+        cooldownUntil = time + settings.cooldown
+        pendingReturn = (swipe.side, time + Self.returnWindow)
+        return GestureUpdate(phase: .rearm, command: command(for: swipe.side), trackedIndex: index)
     }
 
     private func wristSample(_ p: PersonPose, side: GestureSide, time: Double) -> WristSample? {
@@ -245,7 +257,8 @@ final class GestureEngine {
     }
 
     /// A fast sideways sweep with the hand in front of the body (not hanging at the side, not overhead).
-    private func swipeDirection(_ samples: [WristSample]) -> GestureSide? {
+    /// Returns its direction and where along the shoulder line it started.
+    private func swipeDirection(_ samples: [WristSample]) -> (side: GestureSide, start: Double)? {
         guard let last = samples.last, samples.count >= 3 else { return nil }
         let inBand = { (v: Double) in v > -1.9 && v < 0.9 }
         guard inBand(last.v) else { return nil }
@@ -259,7 +272,7 @@ final class GestureEngine {
             let path = samples[i...]
             let smooth = zip(path, path.dropFirst()).allSatisfy { abs($1.s - $0.s) <= 0.9 }
             guard smooth else { continue }
-            return distance > 0 ? .right : .left
+            return (distance > 0 ? .right : .left, first.s)
         }
         return nil
     }

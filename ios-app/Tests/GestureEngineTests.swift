@@ -205,8 +205,8 @@ do {
     // Swinging back right away must not fire back.
     r = sweep(e, from: 1.0, to: -0.6, seconds: 0.3, at: r.end)
     check(r.commands.isEmpty, "return swing ignored, got \(r.commands)")
-    r = sweep(e, from: 0.9, to: 0.9, seconds: 1.5, at: r.end)
-    r = sweep(e, from: 0.9, to: -0.7, seconds: 0.3, at: r.end)
+    r = sweep(e, from: 0.1, to: 0.1, seconds: 1.5, at: r.end)
+    r = sweep(e, from: 0.1, to: -1.4, seconds: 0.3, at: r.end)
     check(r.commands == [.prev], "sweep toward the person's left = prev, got \(r.commands)")
 }
 do {
@@ -227,6 +227,16 @@ do {
     // Spreading both arms apart.
     r = sweep(e, from: -0.2, to: 1.4, seconds: 0.3, at: r.end + 2, leftFrom: 0.2, leftTo: -1.4)
     check(r.commands.isEmpty, "arms spreading ignored, got \(r.commands)")
+    // Swipe out, hand leaves the frame for 2 s, then swings back: still not a "back".
+    r = sweep(e, from: -0.5, to: 1.3, seconds: 0.3, at: r.end + 2)
+    check(r.commands == [.next], "swipe before pause fires next, got \(r.commands)")
+    var t2 = r.end
+    for _ in 0..<30 { _ = e.process(people: [person()], time: t2); t2 += 1.0 / 15 }   // wrist hidden-ish
+    r = sweep(e, from: 1.3, to: -0.5, seconds: 0.4, at: t2)
+    check(r.commands.isEmpty, "delayed return swing ignored, got \(r.commands)")
+    // A real "back" swipe from the middle still works right after.
+    r = sweep(e, from: 0.3, to: -1.2, seconds: 0.3, at: r.end + 1.5)
+    check(r.commands == [.prev], "back swipe from the middle fires, got \(r.commands)")
     // A one-frame detection glitch (wrist jumps across and back) is not a swipe.
     var t = r.end + 2, glitch: [GestureCommand] = []
     for s in [-0.6, -0.6, -0.6, 1.2, -0.6, -0.6] {

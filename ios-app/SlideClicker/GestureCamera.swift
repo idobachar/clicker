@@ -24,6 +24,9 @@ final class GestureCamera: NSObject, ObservableObject {
         /// Average confidence of the presenter's shoulders, elbows and wrists.
         var presenterConfidence: Double?
         var throttled = false
+        /// Frames analysed since the camera started, and recorded in the current recording.
+        var frames = 0
+        var recorded = 0
     }
 
     @Published private(set) var access: Access = .unknown
@@ -34,6 +37,8 @@ final class GestureCamera: NSObject, ObservableObject {
     @Published private(set) var imageAspect: Double = 9.0 / 16.0
     @Published private(set) var stats = Stats()
     @Published private(set) var isRecording = false
+    /// Why the camera is not delivering frames, shown on screen.
+    @Published private(set) var problem: String?
     /// The last saved pose recording (joints only), ready to share.
     @Published private(set) var lastRecording: URL?
 
@@ -65,10 +70,34 @@ final class GestureCamera: NSObject, ObservableObject {
     /// About 20 minutes at 15 fps; recording stops by itself after that.
     private let maxRecordedFrames = 18_000
 
+    private var totalFrames = 0
+    private var observers: [NSObjectProtocol] = []
+
     override init() {
         super.init()
         lastRecording = Self.latestRecording()
+        let center = NotificationCenter.default
+        observers.append(center.addObserver(forName: AVCaptureSession.runtimeErrorNotification, object: session, queue: .main) { [weak self] note in
+            let error = note.userInfo?[AVCaptureSessionErrorKey] as? Error
+            Self.log("runtime error: \(String(describing: error))")
+            self?.problem = L("שגיאת מצלמה. סוגרים ופותחים שוב.", "Camera error. Close and open again.")
+        })
+        observers.append(center.addObserver(forName: AVCaptureSession.wasInterruptedNotification, object: session, queue: .main) { [weak self] note in
+            let reason = (note.userInfo?[AVCaptureSessionInterruptionReasonKey] as? Int).flatMap(AVCaptureSession.InterruptionReason.init(rawValue:))
+            Self.log("interrupted: \(String(describing: reason?.rawValue))")
+            self?.problem = reason == .videoDeviceInUseByAnotherClient
+                ? L("המצלמה בשימוש של אפליקציה אחרת", "The camera is in use by another app")
+                : L("המצלמה נעצרה זמנית", "The camera paused")
+        })
+        observers.append(center.addObserver(forName: AVCaptureSession.interruptionEndedNotification, object: session, queue: .main) { [weak self] _ in
+            Self.log("interruption ended")
+            self?.problem = nil
+        })
     }
+
+    deinit { observers.forEach(NotificationCenter.default.removeObserver) }
+
+    static func log(_ message: String) { print("[gestures] \(message)") }
 
     /// Where pose recordings are saved (also visible in the Files app under "Clicker").
     static var recordingsFolder: URL {
@@ -106,7 +135,24 @@ final class GestureCamera: NSObject, ObservableObject {
             self.applyZoom(zoom)
             if !self.session.isRunning { self.session.startRunning() }
             let running = self.session.isRunning
-            DispatchQueue.main.async { self.isRunning = running }
+            Self.log("start \(position.rawValue): device=\(self.device?.localizedName ?? "none") inputs=\(self.session.inputs.count) running=\(running) preset=\(self.session.sessionPreset.rawValue)")
+            let started = self.videoQueue.sync { self.totalFrames }
+            DispatchQueue.main.async {
+                self.isRunning = running
+                if !running || self.device == nil { self.problem = L("לא הצלחתי להפעיל את המצלמה", "Couldn't start the camera") }
+            }
+            // Nothing arrived after a few seconds: say so on screen instead of looking idle.
+            DispatchQueue.main.asyncAfter(deadline: .now() + 3) {
+                self.videoQueue.async {
+                    let now = self.totalFrames
+                    Self.log("frames after 3 s: \(now - started)")
+                    if now == started {
+                        DispatchQueue.main.async {
+                            if self.problem == nil { self.problem = L("המצלמה לא שולחת תמונה", "The camera isn't sending frames") }
+                        }
+                    }
+                }
+            }
         }
     }
 
@@ -160,6 +206,7 @@ final class GestureCamera: NSObject, ObservableObject {
     private func finishRecording() {
         guard var recording else { return }
         self.recording = nil
+        Self.log("recording stopped: \(recording.frames.count) frames")
         recording.aspect = engine.settings.aspect
         var url: URL?
         if !recording.frames.isEmpty {
@@ -215,9 +262,10 @@ final class GestureCamera: NSObject, ObservableObject {
             guard let self else { return }
             let angle = coordinator.videoRotationAngleForHorizonLevelCapture
             self.sessionQueue.async {
-                if let connection = self.output.connection(with: .video), connection.isVideoRotationAngleSupported(angle) {
-                    connection.videoRotationAngle = angle
-                }
+                let connection = self.output.connection(with: .video)
+                let supported = connection?.isVideoRotationAngleSupported(angle) ?? false
+                if supported { connection?.videoRotationAngle = angle }
+                Self.log("rotation \(angle)° supported=\(supported) connection=\(connection != nil)")
             }
         }
 
@@ -301,6 +349,10 @@ extension GestureCamera: AVCaptureVideoDataOutputSampleBufferDelegate {
         guard time - lastFrameTime >= interval * 0.9 else { return }
         lastFrameTime = time
         guard let pixels = CMSampleBufferGetImageBuffer(sampleBuffer) else { return }
+        totalFrames += 1
+        if totalFrames == 1 || totalFrames % 75 == 0 {
+            Self.log("frame #\(totalFrames) \(CVPixelBufferGetWidth(pixels))x\(CVPixelBufferGetHeight(pixels)) angle=\(connection.videoRotationAngle) people=\(request.results?.count ?? -1)")
+        }
 
         let width = Double(CVPixelBufferGetWidth(pixels)), height = Double(CVPixelBufferGetHeight(pixels))
         let aspect = width / max(height, 1)
@@ -322,7 +374,9 @@ extension GestureCamera: AVCaptureVideoDataOutputSampleBufferDelegate {
         frameTimes.append(time)
         frameTimes.removeAll { time - $0 > 1 }
 
-        var stats = Stats(fps: Double(frameTimes.count), analysisMs: analysisAverage, people: poses.count, throttled: throttled)
+        var stats = Stats(fps: Double(frameTimes.count), analysisMs: analysisAverage, people: poses.count, throttled: throttled,
+                          frames: totalFrames, recorded: recording?.frames.count ?? 0)
+        if let command = result.command { Self.log("fired \(command.rawValue) people=\(poses.count)") }
         if let i = result.trackedIndex {
             let p = poses[i]
             stats.presenterSize = p.shoulderWidth(aspect: aspect).map { $0 }
@@ -341,6 +395,7 @@ extension GestureCamera: AVCaptureVideoDataOutputSampleBufferDelegate {
         let keepPreview = wantsPreview
 
         DispatchQueue.main.async {
+            if self.problem != nil { self.problem = nil }
             self.people = poses
             self.update = result
             self.stats = stats

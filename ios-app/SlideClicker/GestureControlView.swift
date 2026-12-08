@@ -121,9 +121,19 @@ struct GestureControlView: View {
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .clipShape(RoundedRectangle(cornerRadius: 28, style: .continuous))
             .overlay(alignment: .top) { statusPill.padding(.top, 12) }
+            .overlay {
+                if let problem = camera.problem {
+                    Label(problem, systemImage: "exclamationmark.triangle.fill")
+                        .font(.subheadline.weight(.semibold))
+                        .padding(.horizontal, 16)
+                        .frame(height: 44)
+                        .glassCapsule(tint: Theme.amber, strength: 0.5)
+                }
+            }
             .overlay(alignment: .bottomLeading) {
                 if showStats { statsPanel.padding(10) }
             }
+            .overlay(alignment: .bottomTrailing) { stageButtons.padding(10) }
             instructions
             controls
         }
@@ -156,7 +166,7 @@ struct GestureControlView: View {
             if camera.isRecording {
                 HStack(spacing: 4) {
                     Circle().fill(Theme.laser).frame(width: 8, height: 8)
-                    Text("REC").font(.caption2.weight(.bold))
+                    Text("REC \(camera.stats.recorded)").font(.caption2.weight(.bold)).monospacedDigit()
                 }
                 .foregroundStyle(Theme.laser)
                 .accessibilityLabel(L("מקליט נקודות שלד", "Recording skeleton points"))
@@ -186,18 +196,8 @@ struct GestureControlView: View {
                     Text(L("ארוך (0.8 שנ׳)", "Long (0.8 s)")).tag(0.8)
                 }
             }
-            Toggle(L("נתוני זיהוי", "Detection stats"), isOn: $showStats)
-            Section(L("לכיול: נקודות השלד בלבד, בלי תמונה", "For tuning: skeleton points only, no images")) {
-                if camera.isRecording {
-                    Button(role: .destructive) { camera.stopRecording() } label: {
-                        Label(L("עצירת הקלטת תנוחות", "Stop pose recording"), systemImage: "stop.circle")
-                    }
-                } else {
-                    Button { camera.startRecording(settings: settings) } label: {
-                        Label(L("הקלטת תנוחות", "Record poses"), systemImage: "record.circle")
-                    }
-                }
-                if let url = camera.lastRecording, !camera.isRecording {
+            if let url = camera.lastRecording, !camera.isRecording {
+                Section(L("הקלטות: נקודות השלד בלבד, בלי תמונה", "Recordings: skeleton points only, no images")) {
                     ShareLink(item: url) {
                         Label(L("שיתוף ההקלטה האחרונה", "Share last recording"), systemImage: "square.and.arrow.up")
                     }
@@ -295,10 +295,42 @@ struct GestureControlView: View {
         }
     }
 
+    /// Stats and pose recording, on screen so it is obvious whether they are on.
+    private var stageButtons: some View {
+        VStack(alignment: .trailing, spacing: 8) {
+            stageButton(on: showStats, tint: Theme.accent,
+                        title: L("נתונים", "Stats"), symbol: "chart.bar.fill") {
+                showStats.toggle()
+            }
+            stageButton(on: camera.isRecording, tint: Theme.laser,
+                        title: camera.isRecording ? L("עצירה", "Stop") : L("הקלטה", "Record"),
+                        symbol: camera.isRecording ? "stop.fill" : "record.circle") {
+                if camera.isRecording { camera.stopRecording() } else { camera.startRecording(settings: settings) }
+            }
+        }
+    }
+
+    private func stageButton(on: Bool, tint: Color, title: String, symbol: String, action: @escaping () -> Void) -> some View {
+        Button {
+            action()
+            tick.selectionChanged()
+        } label: {
+            Label(title, systemImage: symbol)
+                .font(.system(size: 13, weight: .semibold))
+                .padding(.horizontal, 12)
+                .frame(height: 34)
+                .background(Capsule().fill(on ? tint.opacity(0.85) : .black.opacity(0.45)))
+                .overlay(Capsule().strokeBorder(.white.opacity(on ? 0.6 : 0.2), lineWidth: 1))
+                .foregroundStyle(.white)
+        }
+        .buttonStyle(.plain)
+        .accessibilityAddTraits(on ? .isSelected : [])
+    }
+
     private var statsPanel: some View {
         let s = camera.stats
         return VStack(alignment: .leading, spacing: 2) {
-            Text(String(format: "%.0f fps · %.0f ms%@", s.fps, s.analysisMs, s.throttled ? " · hot" : ""))
+            Text(String(format: "%.0f fps · %.0f ms%@ · #%d", s.fps, s.analysisMs, s.throttled ? " · hot" : "", s.frames))
             Text(L("אנשים: \(s.people)", "People: \(s.people)"))
             if let size = s.presenterSize {
                 Text(String(format: L("גודל מרצה: %.0f%% · %@", "Presenter size: %.0f%% · %@"), size * 100, distanceLabel(size)))
