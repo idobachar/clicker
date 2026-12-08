@@ -73,6 +73,11 @@ final class ClickerServer: ObservableObject {
 
     let laser = LaserOverlay()
     let gestureToast = GestureToast()
+    /// The brief ✋ badge on the slides screen when a hand gesture on the iPhone changes the slide.
+    /// The audience sees it too, so it can be turned off.
+    @Published var gestureBadgeEnabled: Bool {
+        didSet { defaults.set(gestureBadgeEnabled, forKey: "gestureBadgeEnabled") }
+    }
 
     private static func laserScale(_ size: Int) -> CGFloat { [0.75, 1, 1.4][min(max(size, 0), 2)] }
 
@@ -92,6 +97,7 @@ final class ClickerServer: ObservableObject {
         laserDisplayID = CGDirectDisplayID(UserDefaults.standard.integer(forKey: "laserDisplayID"))
         laserTint = LaserOverlay.Tint(rawValue: UserDefaults.standard.string(forKey: "laserTint") ?? "") ?? .red
         laserSize = UserDefaults.standard.object(forKey: "laserSize") as? Int ?? 1
+        gestureBadgeEnabled = UserDefaults.standard.object(forKey: "gestureBadgeEnabled") as? Bool ?? true
         if let id = defaults.string(forKey: "macID") {
             macID = id
         } else {
@@ -268,7 +274,7 @@ final class ClickerServer: ObservableObject {
         default:
             return
         }
-        if gesture { gestureToast.show(next: command == "next", on: laser.targetScreen()) }
+        if gesture && gestureBadgeEnabled { gestureToast.show(next: command == "next", on: laser.targetScreen()) }
     }
 
     fileprivate func pointLaser(x: Double, y: Double, from name: String) {
