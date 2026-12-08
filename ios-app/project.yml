@@ -43,6 +43,9 @@ targets:
         CFBundleDevelopmentRegion: he
         UIUserInterfaceStyle: Dark
         ITSAppUsesNonExemptEncryption: false
+        # Pose recordings (skeleton points only) show up in the Files app.
+        UIFileSharingEnabled: true
+        LSSupportsOpeningDocumentsInPlace: true
 
   # Mac companion app (menu bar). Distributed outside the Mac App Store:
   # Developer ID signed + notarized, because it posts key events to other apps.

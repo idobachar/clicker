@@ -65,6 +65,23 @@ final class GestureCamera: NSObject, ObservableObject {
     /// About 20 minutes at 15 fps; recording stops by itself after that.
     private let maxRecordedFrames = 18_000
 
+    override init() {
+        super.init()
+        lastRecording = Self.latestRecording()
+    }
+
+    /// Where pose recordings are saved (also visible in the Files app under "Clicker").
+    static var recordingsFolder: URL {
+        FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
+            .appendingPathComponent("PoseRecordings", isDirectory: true)
+    }
+
+    /// Recordings outlive this screen, so the newest one can be shared next time it opens.
+    private static func latestRecording() -> URL? {
+        let files = (try? FileManager.default.contentsOfDirectory(at: recordingsFolder, includingPropertiesForKeys: nil)) ?? []
+        return files.filter { $0.pathExtension == "json" }.max { $0.lastPathComponent < $1.lastPathComponent }
+    }
+
     // MARK: Control
 
     func requestAccess() {
@@ -81,7 +98,11 @@ final class GestureCamera: NSObject, ObservableObject {
     func start(position: CameraPosition, zoom: Double) {
         guard access == .granted else { return }
         sessionQueue.async {
-            if self.configuredPosition != position { self.configure(position: position) }
+            if self.configuredPosition != position {
+                self.configure(position: position)
+                // After commitConfiguration: a preset change would reset the frame rate.
+                if let device = self.device { self.configureCapture(device) }
+            }
             self.applyZoom(zoom)
             if !self.session.isRunning { self.session.startRunning() }
             let running = self.session.isRunning
@@ -144,8 +165,7 @@ final class GestureCamera: NSObject, ObservableObject {
         if !recording.frames.isEmpty {
             let formatter = DateFormatter()
             formatter.dateFormat = "yyyy-MM-dd-HHmmss"
-            let folder = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
-                .appendingPathComponent("PoseRecordings", isDirectory: true)
+            let folder = Self.recordingsFolder
             try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
             let file = folder.appendingPathComponent("gestures-\(formatter.string(from: recording.created)).json")
             let encoder = JSONEncoder()
@@ -204,6 +224,18 @@ final class GestureCamera: NSObject, ObservableObject {
         self.device = device
         configuredPosition = position
         videoQueue.async { self.engine.reset() }
+    }
+
+    /// 15 fps at the sensor: half the power of 30 fps, and longer exposures help in dark halls.
+    private func configureCapture(_ device: AVCaptureDevice) {
+        guard (try? device.lockForConfiguration()) != nil else { return }
+        defer { device.unlockForConfiguration() }
+        let fifteen = CMTime(value: 1, timescale: 15)
+        if device.activeFormat.videoSupportedFrameRateRanges.contains(where: { $0.minFrameRate <= 15 && $0.maxFrameRate >= 15 }) {
+            device.activeVideoMinFrameDuration = fifteen
+            device.activeVideoMaxFrameDuration = fifteen
+        }
+        if device.isLowLightBoostSupported { device.automaticallyEnablesLowLightBoostWhenAvailable = true }
     }
 
     private func applyZoom(_ zoom: Double) {
