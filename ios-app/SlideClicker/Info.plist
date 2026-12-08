@@ -26,6 +26,8 @@
 	<array>
 		<string>_slideclicker._tcp</string>
 	</array>
+	<key>NSCameraUsageDescription</key>
+	<string>במצב תנועות ידיים המצלמה מזהה הרמת יד כדי להחליף שקופית. הזיהוי רץ רק על האייפון, ושום תמונה לא נשמרת ולא נשלחת.</string>
 	<key>NSLocalNetworkUsageDescription</key>
 	<string>האפליקציה צריכה גישה לרשת המקומית כדי למצוא את המק ולשלוח לו פקודות מעבר שקופית.</string>
 	<key>UIApplicationSupportsIndirectInputEvents</key>

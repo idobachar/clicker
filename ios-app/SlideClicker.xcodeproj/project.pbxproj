@@ -7,17 +7,21 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		092D06CCA944E142F0F2A256 /* GestureControlView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 25C129F178087D6D314D7A87 /* GestureControlView.swift */; };
 		1F23E61770BCBA116E1529AC /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = 414DC2F6ABB8D32A23BA2A9A /* PrivacyInfo.xcprivacy */; };
 		23C5098CA18415AB3D35CDF1 /* LaserPointer.swift in Sources */ = {isa = PBXBuildFile; fileRef = F95831529AF7F862D787690B /* LaserPointer.swift */; };
 		2931E07AA3310158594C8010 /* ContentView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 29496E65C4C28C70AC0AA6C8 /* ContentView.swift */; };
 		3AA5420FDF38EBEB02312493 /* ClickerProtocol.swift in Sources */ = {isa = PBXBuildFile; fileRef = 69E3796339939980910055CF /* ClickerProtocol.swift */; };
+		52E949D027068822D6181683 /* GestureEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = DC5021ADFA5679FB9A6F0CB2 /* GestureEngine.swift */; };
 		5366104AED172F5CF55422E3 /* Lang.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2B1C48E645945AA81B0C935A /* Lang.swift */; };
 		5E814A82353F8DE952BB704A /* ClickerProtocol.swift in Sources */ = {isa = PBXBuildFile; fileRef = 69E3796339939980910055CF /* ClickerProtocol.swift */; };
 		60390903FE41580C42FDBCFF /* SlideClickerApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3D5A9DA864390DA553F75A48 /* SlideClickerApp.swift */; };
+		60EC2C654E9AF8450614B1F6 /* GestureEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = DC5021ADFA5679FB9A6F0CB2 /* GestureEngine.swift */; };
 		70EF6CE3101EE88D1001B3BB /* Lang.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2B1C48E645945AA81B0C935A /* Lang.swift */; };
 		721DB025478AC1DCCB30D925 /* LaserMath.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5DECD405CF1717AF19031F29 /* LaserMath.swift */; };
 		74B8A4571FB5C29FD40D4055 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = F2EA59581D24D2C0D63D3CA4 /* Assets.xcassets */; };
 		7B1F2418A34A98D18B047273 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = C3A786F1D5CB2C33533A14A2 /* PrivacyInfo.xcprivacy */; };
+		7E71341C529CC31992AA47DB /* GestureCamera.swift in Sources */ = {isa = PBXBuildFile; fileRef = F2D6BC80B3539984D47CE6B6 /* GestureCamera.swift */; };
 		7FEA2A6CBB32057E10951A80 /* MacClickerApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = B0B5ED6D5EF7B36E2CC63FD1 /* MacClickerApp.swift */; };
 		8641E102F4CC64B26101F04F /* Theme.swift in Sources */ = {isa = PBXBuildFile; fileRef = 517D95DE7DC70652BD3A6FF8 /* Theme.swift */; };
 		87A7CBF647428A7FB92BD683 /* ClickerClient.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA6C6F67E6BF2D8BC3351DA4 /* ClickerClient.swift */; };
@@ -29,6 +33,7 @@
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
+		25C129F178087D6D314D7A87 /* GestureControlView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GestureControlView.swift; sourceTree = "<group>"; };
 		260C30F4D276AAD9367E6C24 /* MacClicker.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = MacClicker.entitlements; sourceTree = "<group>"; };
 		29496E65C4C28C70AC0AA6C8 /* ContentView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ContentView.swift; sourceTree = "<group>"; };
 		2B1C48E645945AA81B0C935A /* Lang.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Lang.swift; sourceTree = "<group>"; };
@@ -45,9 +50,11 @@
 		AA6C6F67E6BF2D8BC3351DA4 /* ClickerClient.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ClickerClient.swift; sourceTree = "<group>"; };
 		B0B5ED6D5EF7B36E2CC63FD1 /* MacClickerApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MacClickerApp.swift; sourceTree = "<group>"; };
 		C3A786F1D5CB2C33533A14A2 /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
+		DC5021ADFA5679FB9A6F0CB2 /* GestureEngine.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GestureEngine.swift; sourceTree = "<group>"; };
 		DC9B86E736490835E8F428D2 /* MacClicker.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = MacClicker.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		DE3A6737935BE38C00ECA626 /* SlideClicker.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = SlideClicker.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		E16EEE3F42930994D1D9196F /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
+		F2D6BC80B3539984D47CE6B6 /* GestureCamera.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GestureCamera.swift; sourceTree = "<group>"; };
 		F2EA59581D24D2C0D63D3CA4 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		F95831529AF7F862D787690B /* LaserPointer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LaserPointer.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
@@ -57,6 +64,7 @@
 			isa = PBXGroup;
 			children = (
 				69E3796339939980910055CF /* ClickerProtocol.swift */,
+				DC5021ADFA5679FB9A6F0CB2 /* GestureEngine.swift */,
 				2B1C48E645945AA81B0C935A /* Lang.swift */,
 				517D95DE7DC70652BD3A6FF8 /* Theme.swift */,
 			);
@@ -102,6 +110,8 @@
 				F2EA59581D24D2C0D63D3CA4 /* Assets.xcassets */,
 				AA6C6F67E6BF2D8BC3351DA4 /* ClickerClient.swift */,
 				29496E65C4C28C70AC0AA6C8 /* ContentView.swift */,
+				F2D6BC80B3539984D47CE6B6 /* GestureCamera.swift */,
+				25C129F178087D6D314D7A87 /* GestureControlView.swift */,
 				8A42CD7DCFA8C93647886804 /* Info.plist */,
 				5DECD405CF1717AF19031F29 /* LaserMath.swift */,
 				F95831529AF7F862D787690B /* LaserPointer.swift */,
@@ -218,6 +228,7 @@
 			files = (
 				3AA5420FDF38EBEB02312493 /* ClickerProtocol.swift in Sources */,
 				A614794E9A51AEDB0681832A /* ClickerServer.swift in Sources */,
+				60EC2C654E9AF8450614B1F6 /* GestureEngine.swift in Sources */,
 				70EF6CE3101EE88D1001B3BB /* Lang.swift in Sources */,
 				B84849CE789D759570500653 /* LaserOverlay.swift in Sources */,
 				7FEA2A6CBB32057E10951A80 /* MacClickerApp.swift in Sources */,
@@ -232,6 +243,9 @@
 				87A7CBF647428A7FB92BD683 /* ClickerClient.swift in Sources */,
 				5E814A82353F8DE952BB704A /* ClickerProtocol.swift in Sources */,
 				2931E07AA3310158594C8010 /* ContentView.swift in Sources */,
+				7E71341C529CC31992AA47DB /* GestureCamera.swift in Sources */,
+				092D06CCA944E142F0F2A256 /* GestureControlView.swift in Sources */,
+				52E949D027068822D6181683 /* GestureEngine.swift in Sources */,
 				5366104AED172F5CF55422E3 /* Lang.swift in Sources */,
 				721DB025478AC1DCCB30D925 /* LaserMath.swift in Sources */,
 				23C5098CA18415AB3D35CDF1 /* LaserPointer.swift in Sources */,

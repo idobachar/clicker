@@ -26,6 +26,7 @@ struct ContentView: View {
     @State private var pocketMode = false
     @State private var savedBrightness: CGFloat?
     @State private var showSettings = false
+    @State private var showGestures = false
     @State private var talkStart: Date?
 
     private let haptic = UIImpactFeedbackGenerator(style: .medium)
@@ -57,6 +58,11 @@ struct ContentView: View {
                 .accessibilityHidden(true)
         }
         .sheet(isPresented: $showSettings) { settingsSheet }
+        .fullScreenCover(isPresented: $showGestures) {
+            GestureControlView(isConnected: isConnected, macName: connectedName,
+                               send: { command in fire(command) },
+                               onClose: { showGestures = false })
+        }
         .onAppear {
             UIApplication.shared.isIdleTimerDisabled = true
             volume.onPress = { direction in fire(direction == .up ? "next" : "prev") }
@@ -74,6 +80,7 @@ struct ContentView: View {
             if UserDefaults.standard.bool(forKey: "demoPointing") {
                 DispatchQueue.main.asyncAfter(deadline: .now() + 3) { laser.begin() }
             }
+            if UserDefaults.standard.bool(forKey: "demoGestures") { showGestures = true }
             if UserDefaults.standard.bool(forKey: "demoTimer") {
                 talkStart = Date().addingTimeInterval(-754); commandCount = 14
             }
@@ -202,6 +209,8 @@ struct ContentView: View {
 
             HStack {
                 cornerButton("gearshape.fill", label: L("הגדרות", "Settings")) { showSettings = true }
+                Spacer()
+                cornerButton("hand.raised.fill", label: L("תנועות ידיים", "Hand gestures")) { showGestures = true }
                 Spacer()
                 cornerButton("moon.fill", label: L("מצב כיס", "Pocket mode")) { enterPocketMode() }
             }
@@ -365,6 +374,18 @@ struct ContentView: View {
                     }
                 }
                 Section {
+                    Button {
+                        showSettings = false
+                        DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { showGestures = true }
+                    } label: {
+                        Label(L("שליטה בתנועות ידיים", "Hand gesture control"), systemImage: "hand.raised")
+                    }
+                } header: {
+                    Text(L("תנועות ידיים · בטא", "Hand gestures · beta"))
+                } footer: {
+                    Text(L("מעמידים את האייפון בצד כשהמצלמה מכוונת אליך, ומחליפים שקפים בהרמת יד. הזיהוי רץ רק על האייפון: שום תמונה לא נשמרת ולא נשלחת.", "Stand the iPhone to the side with the camera on you and change slides by raising a hand. Detection runs only on the iPhone: no image is saved or sent."))
+                }
+                Section {
                     Button(L("איפוס טיימר המצגת", "Reset presentation timer")) { talkStart = nil; commandCount = 0 }
                 } footer: {
                     Text(L("הטיימר מתחיל בלחיצה הראשונה על \"הבא\".", "The timer starts on the first \"Next\"."))
@@ -475,16 +496,24 @@ struct ContentView: View {
 
     // MARK: Logic
 
-    private func fire(_ command: String) {
+    @discardableResult
+    private func fire(_ command: String) -> Bool {
         if client.send(command) {
             if talkStart == nil { talkStart = Date() }
             withAnimation { commandCount += 1 }
             haptic.impactOccurred()
             haptic.prepare()
             flash.toggle()
+            return true
         } else {
             warningHaptic.notificationOccurred(.error)
+            return false
         }
+    }
+
+    private var connectedName: String? {
+        if case let .connected(name) = client.status { return name }
+        return nil
     }
 
     private var isConnected: Bool {
