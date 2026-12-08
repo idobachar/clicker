@@ -88,6 +88,27 @@
 **תוספת ל-App Review notes:**
 > Laser pointer (new in 1.1): hold the red "Laser" button on the iPhone and move the phone; a red dot is drawn on the Mac in a click-through overlay window above the slideshow. It uses Core Motion (no camera, no location) and does not move the system cursor. Requires the Mac app 1.1.
 
+## גרסה 1.2 (טיוטה): תנועות ידיים
+עדיין לא שוחררה. לפני שמגישים:
+1. לבדוק על אייפון אמיתי באולם: טווח זיהוי ב-2, 4 ו-6 מטר, באור רגיל ובחושך (נתוני זיהוי בתפריט ⋯ של המסך).
+2. להקליט כמה הרצאות לדוגמה ("הקלטת תנוחות", רק נקודות שלד), להריץ `ios-app/Tests/replay.sh <קובץ>`, ולכוונן ספים. הקלטה טובה עם `expected` נכנסת ל-`ios-app/Tests/recordings/` כבדיקה.
+3. להעלות `MARKETING_VERSION` ל-1.2 ואת `CURRENT_PROJECT_VERSION`, ולשחרר את שתי האפליקציות. האייפון עובד גם מול מק 1.1, אבל ההודעה על המסך מופיעה רק מגרסה 1.2 של המק.
+4. צילום מסך חדש למסך התנועות (`-demoGestures YES` בבניית Debug מציג מרצה מדומה), ורק אחרי השחרור: כרטיס באתר.
+
+**מה חדש (iPhone):**
+> חדש: שליטה בתנועות ידיים (בטא). מעמידים את האייפון בצד כשהמצלמה מכוונת אליכם, מרימים יד ימין מעל הראש לשקופית הבאה ויד שמאל לקודמת. הזיהוי רץ רק על האייפון: שום תמונה לא נשמרת ולא נשלחת. רק המרצה נחשב, לא הקהל.
+
+**מה חדש (Mac):**
+> חדש: כשמחליפים שקופית בתנועת יד מהאייפון, מופיע לרגע סימן קטן בתחתית המסך כדי שתדעו שהתנועה נקלטה.
+
+**שורה נוספת לתיאור בחנות:**
+> • תנועות ידיים: האייפון עומד בצד ומחליף שקופית כשמרימים יד, בלי להחזיק כלום
+
+**App Privacy:** נשאר "Data Not Collected". המצלמה מנותחת על המכשיר ולא נאסף ממנה מידע.
+
+**תוספת ל-App Review notes:**
+> Hand gestures (new in 1.2, beta): Settings → "Hand gesture control", or the ✋ button. The iPhone stands to the side with the camera on the presenter. Apple's Vision body-pose detection runs on-device; holding a hand above the head for half a second sends "next" (right hand) or "previous" (left hand) to the paired Mac over the local network, exactly like a button tap. Frames are analysed in memory and discarded; no photo, video or pose data is recorded or sent. The optional "Record poses" item saves skeleton points only (no images) to the app's own Documents folder, for the user to share if they choose. To try it without a second person: raise one hand above your head and hold it.
+
 ## עדכון גרסה
 מעלים את `CURRENT_PROJECT_VERSION` ב-[project.yml](ios-app/project.yml) (ואת `MARKETING_VERSION` לגרסה חדשה), ומריצים שוב את שני הסקריפטים.
 

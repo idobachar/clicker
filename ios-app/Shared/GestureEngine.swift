@@ -11,14 +11,14 @@ import Foundation
 
 // MARK: - Input
 
-struct PoseJoint: Equatable {
+struct PoseJoint: Equatable, Codable {
     var x: Double
     var y: Double
     var confidence: Double
 }
 
 /// The joints the engine needs from one detected person.
-struct PersonPose: Equatable {
+struct PersonPose: Equatable, Codable {
     var nose: PoseJoint?
     var neck: PoseJoint?
     var leftShoulder: PoseJoint?
@@ -44,7 +44,7 @@ struct PersonPose: Equatable {
 
 // MARK: - Settings
 
-enum GestureStyle: String, CaseIterable, Identifiable {
+enum GestureStyle: String, CaseIterable, Identifiable, Codable {
     /// Hand raised above the head. Rare in normal talking, so few false triggers.
     case raiseHand
     /// Straight arm held out to the side at shoulder height. Easier to see from far away,
@@ -58,7 +58,7 @@ enum GestureSide: Equatable {
     case left, right
 }
 
-enum GestureCommand: String, Equatable {
+enum GestureCommand: String, Equatable, Codable {
     case next, prev
 }
 
@@ -276,5 +276,52 @@ final class GestureEngine {
 
     private func dist(_ p: (x: Double, y: Double), _ q: (x: Double, y: Double)) -> Double {
         hypot((p.x - q.x) * settings.aspect, p.y - q.y)
+    }
+}
+
+// MARK: - Recordings
+
+/// Joints only (never images) from a real session, saved on the phone when the user turns on
+/// "Record poses". Used to tune thresholds and as regression tests: replay with
+/// ios-app/Tests/replay.sh, or drop into ios-app/Tests/recordings/ with `expected` filled in.
+struct PoseRecording: Codable {
+    struct Frame: Codable {
+        var t: Double
+        var people: [PersonPose]
+    }
+
+    var version = 1
+    var created: Date
+    var device: String
+    var aspect: Double
+    var style: GestureStyle
+    var swapSides: Bool
+    var holdDuration: Double
+    var frames: [Frame] = []
+    /// Commands the engine fired during recording, with times.
+    var fired: [FiredCommand] = []
+    /// What should have fired, filled in by hand when the recording becomes a test.
+    var expected: [GestureCommand]?
+
+    struct FiredCommand: Codable, Equatable {
+        var t: Double
+        var command: GestureCommand
+    }
+
+    var settings: GestureSettings {
+        var s = GestureSettings()
+        s.style = style
+        s.swapSides = swapSides
+        s.holdDuration = holdDuration
+        s.aspect = aspect
+        return s
+    }
+
+    /// Runs the frames through a fresh engine with `settings`.
+    func replay(with settings: GestureSettings? = nil) -> [FiredCommand] {
+        let engine = GestureEngine(settings: settings ?? self.settings)
+        return frames.compactMap { frame in
+            engine.process(people: frame.people, time: frame.t).command.map { FiredCommand(t: frame.t, command: $0) }
+        }
     }
 }

@@ -33,6 +33,9 @@ final class GestureCamera: NSObject, ObservableObject {
     @Published private(set) var preview: CGImage?
     @Published private(set) var imageAspect: Double = 9.0 / 16.0
     @Published private(set) var stats = Stats()
+    @Published private(set) var isRecording = false
+    /// The last saved pose recording (joints only), ready to share.
+    @Published private(set) var lastRecording: URL?
 
     /// Called on the main queue when a gesture fires.
     var onCommand: ((GestureCommand) -> Void)?
@@ -58,6 +61,9 @@ final class GestureCamera: NSObject, ObservableObject {
     private var analysisAverage: Double = 0
     private var wantsPreview = true
     private var previewTick = 0
+    private var recording: PoseRecording?
+    /// About 20 minutes at 15 fps; recording stops by itself after that.
+    private let maxRecordedFrames = 18_000
 
     // MARK: Control
 
@@ -84,6 +90,7 @@ final class GestureCamera: NSObject, ObservableObject {
     }
 
     func stop() {
+        stopRecording()
         sessionQueue.async {
             if self.session.isRunning { self.session.stopRunning() }
             DispatchQueue.main.async {
@@ -111,6 +118,46 @@ final class GestureCamera: NSObject, ObservableObject {
     func setPreviewEnabled(_ enabled: Bool) {
         videoQueue.async { self.wantsPreview = enabled }
         if !enabled { preview = nil }
+    }
+
+    // MARK: Pose recording (joints only, for tuning)
+
+    func startRecording(settings: GestureSettings) {
+        videoQueue.async {
+            self.recording = PoseRecording(created: Date(), device: UIDevice.current.model,
+                                           aspect: self.engine.settings.aspect, style: settings.style,
+                                           swapSides: settings.swapSides, holdDuration: settings.holdDuration)
+            DispatchQueue.main.async { self.isRecording = true }
+        }
+    }
+
+    func stopRecording() {
+        videoQueue.async { self.finishRecording() }
+    }
+
+    /// On videoQueue.
+    private func finishRecording() {
+        guard var recording else { return }
+        self.recording = nil
+        recording.aspect = engine.settings.aspect
+        var url: URL?
+        if !recording.frames.isEmpty {
+            let formatter = DateFormatter()
+            formatter.dateFormat = "yyyy-MM-dd-HHmmss"
+            let folder = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
+                .appendingPathComponent("PoseRecordings", isDirectory: true)
+            try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+            let file = folder.appendingPathComponent("gestures-\(formatter.string(from: recording.created)).json")
+            let encoder = JSONEncoder()
+            encoder.dateEncodingStrategy = .iso8601
+            if let data = try? encoder.encode(recording), (try? data.write(to: file, options: .atomic)) != nil {
+                url = file
+            }
+        }
+        DispatchQueue.main.async {
+            self.isRecording = false
+            if let url { self.lastRecording = url }
+        }
     }
 
     // MARK: Session
@@ -232,6 +279,11 @@ extension GestureCamera: AVCaptureVideoDataOutputSampleBufferDelegate {
         try? handler.perform([request])
         let poses = (request.results ?? []).map(Self.pose(from:))
         let result = engine.process(people: poses, time: time)
+        if recording != nil {
+            recording?.frames.append(.init(t: time, people: poses))
+            if let command = result.command { recording?.fired.append(.init(t: time, command: command)) }
+            if (recording?.frames.count ?? 0) >= maxRecordedFrames { finishRecording() }
+        }
         let elapsed = (CACurrentMediaTime() - started) * 1000
 
         analysisAverage = analysisAverage == 0 ? elapsed : analysisAverage * 0.9 + elapsed * 0.1

@@ -72,6 +72,7 @@ final class ClickerServer: ObservableObject {
     }
 
     let laser = LaserOverlay()
+    let gestureToast = GestureToast()
 
     private static func laserScale(_ size: Int) -> CGFloat { [0.75, 1, 1.4][min(max(size, 0), 2)] }
 
@@ -253,19 +254,21 @@ final class ClickerServer: ObservableObject {
         return secret
     }
 
-    fileprivate func perform(_ command: String, from name: String) {
+    fileprivate func perform(_ command: String, from name: String, gesture: Bool = false) {
+        let hand = gesture ? "✋ " : ""
         switch command {
         case "next":
             pressKey(124)
             commandCount += 1
-            record(L("➡️ הבא · \(name)", "➡️ Next · \(name)"))
+            record(L("➡️ \(hand)הבא · \(name)", "➡️ \(hand)Next · \(name)"))
         case "prev":
             pressKey(123)
             commandCount += 1
-            record(L("⬅️ הקודם · \(name)", "⬅️ Back · \(name)"))
+            record(L("⬅️ \(hand)הקודם · \(name)", "⬅️ \(hand)Back · \(name)"))
         default:
-            break
+            return
         }
+        if gesture { gestureToast.show(next: command == "next", on: laser.targetScreen()) }
     }
 
     fileprivate func pointLaser(x: Double, y: Double, from name: String) {
@@ -456,6 +459,11 @@ private final class Connection {
         case "next", "prev":
             guard deviceID != nil else { return send("need-pair") }
             server.perform(command, from: name)
+        case "gesture" where parts.count >= 2:
+            guard deviceID != nil else { return send("need-pair") }
+            let action = parts[1].lowercased()
+            guard action == "next" || action == "prev" else { return }
+            server.perform(action, from: name, gesture: true)
         case "laser" where parts.count >= 3:
             guard deviceID != nil, let x = Double(parts[1]), let y = Double(parts[2]) else { return }
             server.pointLaser(x: x, y: y, from: name)

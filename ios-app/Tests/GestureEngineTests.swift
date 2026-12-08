@@ -169,5 +169,26 @@ do {
     }
 }
 
+// Recordings survive a JSON round trip and replay the same way.
+do {
+    var rec = PoseRecording(created: Date(timeIntervalSince1970: 0), device: "test", aspect: 9.0 / 16,
+                            style: .raiseHand, swapSides: false, holdDuration: 0.5)
+    var t = 0.0
+    for (pose, seconds) in [(person(), 1.0), (person(right: .up), 1.0), (person(), 1.0), (person(left: .up), 1.0)] {
+        let end = t + seconds
+        while t < end { rec.frames.append(.init(t: t, people: [pose])); t += 1.0 / 15 }
+    }
+    let encoder = JSONEncoder(); encoder.dateEncodingStrategy = .iso8601
+    let decoder = JSONDecoder(); decoder.dateDecodingStrategy = .iso8601
+    let back = try! decoder.decode(PoseRecording.self, from: encoder.encode(rec))
+    check(back.frames.count == rec.frames.count, "frames survive JSON")
+    check(back.replay().map(\.command) == [.next, .prev], "replay fires next, prev; got \(back.replay().map(\.command))")
+    if let out = ProcessInfo.processInfo.environment["WRITE_FIXTURE"] {
+        rec.expected = [.next, .prev]
+        encoder.outputFormatting = [.sortedKeys]
+        try! encoder.encode(rec).write(to: URL(fileURLWithPath: out))
+    }
+}
+
 print(failures == 0 ? "All gesture engine tests passed" : "\(failures) failure(s)")
 exit(failures == 0 ? 0 : 1)

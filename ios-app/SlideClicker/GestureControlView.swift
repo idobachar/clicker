@@ -153,6 +153,14 @@ struct GestureControlView: View {
                 }
             }
             Spacer()
+            if camera.isRecording {
+                HStack(spacing: 4) {
+                    Circle().fill(Theme.laser).frame(width: 8, height: 8)
+                    Text("REC").font(.caption2.weight(.bold))
+                }
+                .foregroundStyle(Theme.laser)
+                .accessibilityLabel(L("מקליט נקודות שלד", "Recording skeleton points"))
+            }
             Text("\(count)")
                 .font(.system(.title3, design: .rounded).weight(.semibold))
                 .monospacedDigit()
@@ -176,6 +184,22 @@ struct GestureControlView: View {
                 Text(L("ארוך (0.8 שנ׳)", "Long (0.8 s)")).tag(0.8)
             }
             Toggle(L("נתוני זיהוי", "Detection stats"), isOn: $showStats)
+            Section(L("לכיול: נקודות השלד בלבד, בלי תמונה", "For tuning: skeleton points only, no images")) {
+                if camera.isRecording {
+                    Button(role: .destructive) { camera.stopRecording() } label: {
+                        Label(L("עצירת הקלטת תנוחות", "Stop pose recording"), systemImage: "stop.circle")
+                    }
+                } else {
+                    Button { camera.startRecording(settings: settings) } label: {
+                        Label(L("הקלטת תנוחות", "Record poses"), systemImage: "record.circle")
+                    }
+                }
+                if let url = camera.lastRecording, !camera.isRecording {
+                    ShareLink(item: url) {
+                        Label(L("שיתוף ההקלטה האחרונה", "Share last recording"), systemImage: "square.and.arrow.up")
+                    }
+                }
+            }
         } label: {
             Image(systemName: "slider.horizontal.3")
                 .font(.system(size: 15, weight: .semibold))

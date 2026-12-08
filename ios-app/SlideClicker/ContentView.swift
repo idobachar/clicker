@@ -60,7 +60,7 @@ struct ContentView: View {
         .sheet(isPresented: $showSettings) { settingsSheet }
         .fullScreenCover(isPresented: $showGestures) {
             GestureControlView(isConnected: isConnected, macName: connectedName,
-                               send: { command in fire(command) },
+                               send: { command in fire(command, gesture: true) },
                                onClose: { showGestures = false })
         }
         .onAppear {
@@ -497,8 +497,8 @@ struct ContentView: View {
     // MARK: Logic
 
     @discardableResult
-    private func fire(_ command: String) -> Bool {
-        if client.send(command) {
+    private func fire(_ command: String, gesture: Bool = false) -> Bool {
+        if client.send(command, gesture: gesture) {
             if talkStart == nil { talkStart = Date() }
             withAnimation { commandCount += 1 }
             haptic.impactOccurred()

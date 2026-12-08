@@ -19,6 +19,7 @@
 		60EC2C654E9AF8450614B1F6 /* GestureEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = DC5021ADFA5679FB9A6F0CB2 /* GestureEngine.swift */; };
 		70EF6CE3101EE88D1001B3BB /* Lang.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2B1C48E645945AA81B0C935A /* Lang.swift */; };
 		721DB025478AC1DCCB30D925 /* LaserMath.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5DECD405CF1717AF19031F29 /* LaserMath.swift */; };
+		7239EF9967EEF1E9F70EB14D /* GestureToast.swift in Sources */ = {isa = PBXBuildFile; fileRef = D12917F6F233A4831F29D5C8 /* GestureToast.swift */; };
 		74B8A4571FB5C29FD40D4055 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = F2EA59581D24D2C0D63D3CA4 /* Assets.xcassets */; };
 		7B1F2418A34A98D18B047273 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = C3A786F1D5CB2C33533A14A2 /* PrivacyInfo.xcprivacy */; };
 		7E71341C529CC31992AA47DB /* GestureCamera.swift in Sources */ = {isa = PBXBuildFile; fileRef = F2D6BC80B3539984D47CE6B6 /* GestureCamera.swift */; };
@@ -50,6 +51,7 @@
 		AA6C6F67E6BF2D8BC3351DA4 /* ClickerClient.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ClickerClient.swift; sourceTree = "<group>"; };
 		B0B5ED6D5EF7B36E2CC63FD1 /* MacClickerApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MacClickerApp.swift; sourceTree = "<group>"; };
 		C3A786F1D5CB2C33533A14A2 /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
+		D12917F6F233A4831F29D5C8 /* GestureToast.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GestureToast.swift; sourceTree = "<group>"; };
 		DC5021ADFA5679FB9A6F0CB2 /* GestureEngine.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GestureEngine.swift; sourceTree = "<group>"; };
 		DC9B86E736490835E8F428D2 /* MacClicker.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = MacClicker.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		DE3A6737935BE38C00ECA626 /* SlideClicker.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = SlideClicker.app; sourceTree = BUILT_PRODUCTS_DIR; };
@@ -76,6 +78,7 @@
 			children = (
 				E16EEE3F42930994D1D9196F /* Assets.xcassets */,
 				42079C50911B3C508050978F /* ClickerServer.swift */,
+				D12917F6F233A4831F29D5C8 /* GestureToast.swift */,
 				63281710E495ED11C11CF294 /* Info.plist */,
 				97C89AA9E7140C8E9E69FCE2 /* LaserOverlay.swift */,
 				260C30F4D276AAD9367E6C24 /* MacClicker.entitlements */,
@@ -229,6 +232,7 @@
 				3AA5420FDF38EBEB02312493 /* ClickerProtocol.swift in Sources */,
 				A614794E9A51AEDB0681832A /* ClickerServer.swift in Sources */,
 				60EC2C654E9AF8450614B1F6 /* GestureEngine.swift in Sources */,
+				7239EF9967EEF1E9F70EB14D /* GestureToast.swift in Sources */,
 				70EF6CE3101EE88D1001B3BB /* Lang.swift in Sources */,
 				B84849CE789D759570500653 /* LaserOverlay.swift in Sources */,
 				7FEA2A6CBB32057E10951A80 /* MacClickerApp.swift in Sources */,
