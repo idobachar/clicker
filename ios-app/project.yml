@@ -39,7 +39,7 @@ targets:
         UIApplicationSupportsIndirectInputEvents: true
         NSLocalNetworkUsageDescription: "האפליקציה צריכה גישה לרשת המקומית כדי למצוא את המק ולשלוח לו פקודות מעבר שקופית."
         NSBonjourServices: ["_slideclicker._tcp"]
-        NSCameraUsageDescription: "במצב תנועות ידיים המצלמה מזהה הרמת יד כדי להחליף שקופית. הזיהוי רץ רק על האייפון, ושום תמונה לא נשמרת ולא נשלחת."
+        NSCameraUsageDescription: "במצב תנועות ידיים המצלמה מזהה תנועת יד כדי להחליף שקופית. הזיהוי רץ רק על האייפון, ושום תמונה לא נשמרת ולא נשלחת."
         CFBundleDevelopmentRegion: he
         UIUserInterfaceStyle: Dark
         ITSAppUsesNonExemptEncryption: false

@@ -96,18 +96,18 @@
 4. צילום מסך חדש למסך התנועות (`-demoGestures YES` בבניית Debug מציג מרצה מדומה), ורק אחרי השחרור: כרטיס באתר.
 
 **מה חדש (iPhone):**
-> חדש: שליטה בתנועות ידיים (בטא). מעמידים את האייפון בצד כשהמצלמה מכוונת אליכם, מרימים יד ימין מעל הראש לשקופית הבאה ויד שמאל לקודמת. הזיהוי רץ רק על האייפון: שום תמונה לא נשמרת ולא נשלחת. רק המרצה נחשב, לא הקהל.
+> חדש: שליטה בתנועות ידיים (בטא). מעמידים את האייפון בצד כשהמצלמה מכוונת אליכם, ומחליקים יד באוויר ימינה לשקופית הבאה או שמאלה לקודמת. הזיהוי רץ רק על האייפון: שום תמונה לא נשמרת ולא נשלחת. רק המרצה נחשב, לא הקהל.
 
 **מה חדש (Mac):**
 > חדש: כשמחליפים שקופית בתנועת יד מהאייפון, מופיע לרגע סימן קטן בתחתית המסך כדי שתדעו שהתנועה נקלטה.
 
 **שורה נוספת לתיאור בחנות:**
-> • תנועות ידיים: האייפון עומד בצד ומחליף שקופית כשמרימים יד, בלי להחזיק כלום
+> • תנועות ידיים: האייפון עומד בצד ומחליף שקופית בהחלקת יד באוויר, בלי להחזיק כלום
 
 **App Privacy:** נשאר "Data Not Collected". המצלמה מנותחת על המכשיר ולא נאסף ממנה מידע.
 
 **תוספת ל-App Review notes:**
-> Hand gestures (new in 1.2, beta): Settings → "Hand gesture control", or the ✋ button. The iPhone stands to the side with the camera on the presenter. Apple's Vision body-pose detection runs on-device; holding a hand above the head for half a second sends "next" (right hand) or "previous" (left hand) to the paired Mac over the local network, exactly like a button tap. Frames are analysed in memory and discarded; no photo, video or pose data is recorded or sent. The optional "Record poses" item saves skeleton points only (no images) to the app's own Documents folder, for the user to share if they choose. To try it without a second person: raise one hand above your head and hold it.
+> Hand gestures (new in 1.2, beta): Settings → "Hand gesture control", or the ✋ button. The iPhone stands to the side with the camera on the presenter. Apple's Vision body-pose detection runs on-device; a quick sideways hand swipe in front of the body sends "next" (toward the presenter's right) or "previous" (toward the left) to the paired Mac over the local network, exactly like a button tap. Frames are analysed in memory and discarded; no photo, video or pose data is recorded or sent. The optional "Record poses" item saves skeleton points only (no images) to the app's own Documents folder, for the user to share if they choose. To try it without a second person: stand 2 m from the iPhone and sweep one hand quickly sideways at chest height.
 
 ## עדכון גרסה
 מעלים את `CURRENT_PROJECT_VERSION` ב-[project.yml](ios-app/project.yml) (ואת `MARKETING_VERSION` לגרסה חדשה), ומריצים שוב את שני הסקריפטים.

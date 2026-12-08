@@ -45,6 +45,9 @@ struct PersonPose: Equatable, Codable {
 // MARK: - Settings
 
 enum GestureStyle: String, CaseIterable, Identifiable, Codable {
+    /// A quick sideways sweep of either hand in front of the body (chest to waist height).
+    /// No hold and no raising: the most natural one while talking.
+    case swipe
     /// Hand raised above the head. Rare in normal talking, so few false triggers.
     case raiseHand
     /// Straight arm held out to the side at shoulder height. Easier to see from far away,
@@ -54,7 +57,7 @@ enum GestureStyle: String, CaseIterable, Identifiable, Codable {
     var id: String { rawValue }
 }
 
-enum GestureSide: Equatable {
+enum GestureSide: Hashable {
     case left, right
 }
 
@@ -63,8 +66,9 @@ enum GestureCommand: String, Equatable, Codable {
 }
 
 struct GestureSettings: Equatable {
-    var style: GestureStyle = .raiseHand
-    /// Off: the person's right arm = next, left arm = back. On: the other way round.
+    var style: GestureStyle = .swipe
+    /// Off: the person's right arm (swipe: a sweep toward the person's right) = next,
+    /// left = back. On: the other way round.
     var swapSides = false
     /// How long the pose must be held before the command fires.
     var holdDuration: Double = 0.5
@@ -116,6 +120,14 @@ final class GestureEngine {
     private var needsRelease = false
     private var cooldownUntil: Double = -.infinity
 
+    /// Swipe: recent wrist positions relative to the shoulders, in shoulder widths.
+    /// `s` runs along the shoulder line toward the person's right, `v` is up from the shoulders.
+    private struct WristSample { var t: Double; var s: Double; var v: Double }
+    private var wristHistory: [GestureSide: [WristSample]] = [:]
+    /// Bumped whenever a different person becomes the presenter.
+    private var presenterGeneration = 0
+    private var historyGeneration = 0
+
     /// The presenter is dropped (and the biggest person picked again) after this long unseen.
     private let lockTimeout = 2.0
     /// The furthest the presenter's center may move between frames, in shoulder widths.
@@ -132,6 +144,7 @@ final class GestureEngine {
         holdSide = nil
         needsRelease = false
         cooldownUntil = -.infinity
+        wristHistory = [:]
     }
 
     /// Feed one analysed frame. `time` is in seconds (any monotonic clock).
@@ -141,6 +154,7 @@ final class GestureEngine {
             return GestureUpdate(phase: .noPerson, command: nil, trackedIndex: nil)
         }
         let person = people[index]
+        if settings.style == .swipe { return processSwipe(person, index: index, time: time) }
         let pose = activeSide(of: person)
 
         // Re-arm: after a command both arms must come down first.
@@ -177,6 +191,79 @@ final class GestureEngine {
         return GestureUpdate(phase: .holding(side, progress: progress), command: nil, trackedIndex: index)
     }
 
+    // MARK: Swipe
+
+    /// The sweep must cover this many shoulder widths…
+    static let swipeDistance = 1.3
+    /// …within this long.
+    static let swipeWindow = 0.5
+
+    private func processSwipe(_ person: PersonPose, index: Int, time: Double) -> GestureUpdate {
+        if historyGeneration != presenterGeneration {
+            wristHistory = [:]
+            historyGeneration = presenterGeneration
+        }
+        for side in [GestureSide.left, .right] {
+            var samples = wristHistory[side] ?? []
+            samples.removeAll { time - $0.t > Self.swipeWindow }
+            if let sample = wristSample(person, side: side, time: time) { samples.append(sample) }
+            wristHistory[side] = samples
+        }
+        if time < cooldownUntil {
+            return GestureUpdate(phase: .rearm, command: nil, trackedIndex: index)
+        }
+        let right = swipeDirection(wristHistory[.right] ?? [])
+        let left = swipeDirection(wristHistory[.left] ?? [])
+        // Both hands sweeping apart or together (spreading arms, clapping) is not a command.
+        let direction: GestureSide?
+        switch (left, right) {
+        case let (l?, r?): direction = l == r ? l : nil
+        case let (l?, nil): direction = l
+        case let (nil, r?): direction = r
+        default: direction = nil
+        }
+        guard let direction else {
+            return GestureUpdate(phase: .ready, command: nil, trackedIndex: index)
+        }
+        // The hand swinging back afterwards must not fire the opposite command.
+        cooldownUntil = time + settings.cooldown
+        wristHistory = [:]
+        return GestureUpdate(phase: .rearm, command: command(for: direction), trackedIndex: index)
+    }
+
+    private func wristSample(_ p: PersonPose, side: GestureSide, time: Double) -> WristSample? {
+        let a = settings.aspect
+        guard let ls = ok(p.leftShoulder), let rs = ok(p.rightShoulder),
+              let wrist = ok(side == .right ? p.rightWrist : p.leftWrist) else { return nil }
+        let width = hypot((rs.x - ls.x) * a, rs.y - ls.y)
+        guard width > 0.01 else { return nil }
+        // Unit vector along the shoulders, pointing to the person's right.
+        let ux = (rs.x - ls.x) * a / width, uy = (rs.y - ls.y) / width
+        let dx = (wrist.x - (ls.x + rs.x) / 2) * a, dy = wrist.y - (ls.y + rs.y) / 2
+        // Frames are upright, so "up" is simply image up.
+        return WristSample(t: time, s: (dx * ux + dy * uy) / width, v: dy / width)
+    }
+
+    /// A fast sideways sweep with the hand in front of the body (not hanging at the side, not overhead).
+    private func swipeDirection(_ samples: [WristSample]) -> GestureSide? {
+        guard let last = samples.last, samples.count >= 3 else { return nil }
+        let inBand = { (v: Double) in v > -1.9 && v < 0.9 }
+        guard inBand(last.v) else { return nil }
+        for (i, first) in samples.dropLast(2).enumerated() {
+            let distance = last.s - first.s
+            guard abs(distance) >= Self.swipeDistance, inBand(first.v) else { continue }
+            // Mostly sideways, not a big up/down swing.
+            guard abs(last.v - first.v) < abs(distance) * 0.7 else { continue }
+            // A real hand moves through the frames in between; a detection glitch
+            // (the wrist jumping somewhere else for a frame) does not.
+            let path = samples[i...]
+            let smooth = zip(path, path.dropFirst()).allSatisfy { abs($1.s - $0.s) <= 0.9 }
+            guard smooth else { continue }
+            return distance > 0 ? .right : .left
+        }
+        return nil
+    }
+
     func command(for side: GestureSide) -> GestureCommand {
         switch (side, settings.swapSides) {
         case (.right, false), (.left, true): return .next
@@ -209,6 +296,8 @@ final class GestureEngine {
         let elbow = ok(side == .right ? p.rightElbow : p.leftElbow)
 
         switch settings.style {
+        case .swipe:
+            return false  // a movement, not a pose: see processSwipe
         case .raiseHand:
             // Wrist clearly above the head (nose if seen, else well above the shoulders).
             let headY = ok(p.nose)?.y ?? (max(ls.y, rs.y) + width * 0.6)
@@ -266,6 +355,7 @@ final class GestureEngine {
         if chosen == nil {
             if lockedCenter != nil && time - lastSeen <= lockTimeout { return nil }
             chosen = candidates.max { $0.size < $1.size }
+            presenterGeneration += 1
         }
         guard let chosen else { return nil }
         lockedCenter = chosen.center

@@ -383,7 +383,7 @@ struct ContentView: View {
                 } header: {
                     Text(L("תנועות ידיים · בטא", "Hand gestures · beta"))
                 } footer: {
-                    Text(L("מעמידים את האייפון בצד כשהמצלמה מכוונת אליך, ומחליפים שקפים בהרמת יד. הזיהוי רץ רק על האייפון: שום תמונה לא נשמרת ולא נשלחת.", "Stand the iPhone to the side with the camera on you and change slides by raising a hand. Detection runs only on the iPhone: no image is saved or sent."))
+                    Text(L("מעמידים את האייפון בצד כשהמצלמה מכוונת אליך, ומחליפים שקפים בתנועת יד. הזיהוי רץ רק על האייפון: שום תמונה לא נשמרת ולא נשלחת.", "Stand the iPhone to the side with the camera on you and change slides with a hand gesture. Detection runs only on the iPhone: no image is saved or sent."))
                 }
                 Section {
                     Button(L("איפוס טיימר המצגת", "Reset presentation timer")) { talkStart = nil; commandCount = 0 }

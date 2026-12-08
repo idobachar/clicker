@@ -15,7 +15,7 @@ enum GestureDefaults {
 /// when they hold a gesture. Everything is analysed on the phone; nothing is recorded.
 struct GestureControlView: View {
     @AppStorage(Lang.key) private var appLanguage = AppLanguage.system.rawValue
-    @AppStorage(GestureDefaults.style) private var style = GestureStyle.raiseHand.rawValue
+    @AppStorage(GestureDefaults.style) private var style = GestureStyle.swipe.rawValue
     @AppStorage(GestureDefaults.swap) private var swapSides = false
     @AppStorage(GestureDefaults.camera) private var cameraPosition = GestureCamera.CameraPosition.back.rawValue
     @AppStorage(GestureDefaults.zoom) private var zoom = 1.0
@@ -40,7 +40,7 @@ struct GestureControlView: View {
     private let tick = UISelectionFeedbackGenerator()
     private let warning = UINotificationFeedbackGenerator()
 
-    private var gestureStyle: GestureStyle { GestureStyle(rawValue: style) ?? .raiseHand }
+    private var gestureStyle: GestureStyle { GestureStyle(rawValue: style) ?? .swipe }
     private var position: GestureCamera.CameraPosition { .init(rawValue: cameraPosition) ?? .back }
 
     var body: some View {
@@ -174,14 +174,17 @@ struct GestureControlView: View {
     private var settingsMenu: some View {
         Menu {
             Picker(L("תנועה", "Gesture"), selection: $style) {
+                Text(L("החלקת יד הצידה", "Hand swipe")).tag(GestureStyle.swipe.rawValue)
                 Text(L("הרמת יד מעל הראש", "Hand above head")).tag(GestureStyle.raiseHand.rawValue)
                 Text(L("יד ישרה הצידה", "Arm out to the side")).tag(GestureStyle.armOut.rawValue)
             }
             Toggle(L("החלפת צדדים", "Swap sides"), isOn: $swapSides)
-            Picker(L("זמן החזקה", "Hold time"), selection: $hold) {
-                Text(L("קצר (0.3 שנ׳)", "Short (0.3 s)")).tag(0.3)
-                Text(L("רגיל (0.5 שנ׳)", "Normal (0.5 s)")).tag(0.5)
-                Text(L("ארוך (0.8 שנ׳)", "Long (0.8 s)")).tag(0.8)
+            if gestureStyle != .swipe {
+                Picker(L("זמן החזקה", "Hold time"), selection: $hold) {
+                    Text(L("קצר (0.3 שנ׳)", "Short (0.3 s)")).tag(0.3)
+                    Text(L("רגיל (0.5 שנ׳)", "Normal (0.5 s)")).tag(0.5)
+                    Text(L("ארוך (0.8 שנ׳)", "Long (0.8 s)")).tag(0.8)
+                }
             }
             Toggle(L("נתוני זיהוי", "Detection stats"), isOn: $showStats)
             Section(L("לכיול: נקודות השלד בלבד, בלי תמונה", "For tuning: skeleton points only, no images")) {
@@ -216,7 +219,8 @@ struct GestureControlView: View {
             case .ready: return (L("רואה אותך · מוכן", "I see you · ready"), Theme.green)
             case let .holding(side, _):
                 return (settings.swapSides == (side == .right) ? L("מחזיקים... הקודם", "Holding... back") : L("מחזיקים... הבא", "Holding... next"), Theme.accent)
-            case .rearm: return (L("להוריד את היד", "Lower your hand"), .white)
+            case .rearm:
+                return gestureStyle == .swipe ? (L("נקלט", "Got it"), Theme.accent) : (L("להוריד את היד", "Lower your hand"), .white)
             }
         }()
         return HStack(spacing: 6) {
@@ -232,13 +236,19 @@ struct GestureControlView: View {
     private var instructions: some View {
         let nextSide = swapSides ? L("שמאל", "left") : L("ימין", "right")
         let prevSide = swapSides ? L("ימין", "right") : L("שמאל", "left")
-        let pose = gestureStyle == .raiseHand ? L("מרימים יד %@ מעל הראש", "Raise your %@ hand above your head")
-                                              : L("מותחים יד %@ ישרה הצידה", "Hold your %@ arm straight out to the side")
+        let pose: String
+        switch gestureStyle {
+        case .swipe: pose = L("מחליקים יד מהר לכיוון %@, בגובה החזה", "Swipe a hand quickly to your %@, at chest height")
+        case .raiseHand: pose = L("מרימים יד %@ מעל הראש", "Raise your %@ hand above your head")
+        case .armOut: pose = L("מותחים יד %@ ישרה הצידה", "Hold your %@ arm straight out to the side")
+        }
+        let hint = gestureStyle == .swipe
+            ? L("תנועה אחת מהירה ורחבה, כמו לדפדף דף באוויר. תנועות ידיים רגילות בזמן דיבור לא נחשבות, ורק המרצה נחשב.", "One quick, wide sweep, like turning a page in the air. Normal hand movements while talking don't count, and only the presenter counts.")
+            : L("מחזיקים רגע עד שהאייפון רוטט, ומורידים את היד. רק היד שלך נחשבת, לא של הקהל.", "Hold until the iPhone buzzes, then lower your hand. Only the presenter counts, not the audience.")
         return VStack(alignment: .leading, spacing: 6) {
             Label(String(format: pose, nextSide) + L(" = הבא", " = next"), systemImage: "forward.fill")
             Label(String(format: pose, prevSide) + L(" = הקודם", " = back"), systemImage: "backward.fill")
-            Text(failedSend ? L("הפקודה לא נשלחה: אין חיבור למק", "Not sent: no connection to the Mac")
-                            : L("מחזיקים רגע עד שהאייפון רוטט, ומורידים את היד. רק היד שלך נחשבת, לא של הקהל.", "Hold until the iPhone buzzes, then lower your hand. Only the presenter counts, not the audience."))
+            Text(failedSend ? L("הפקודה לא נשלחה: אין חיבור למק", "Not sent: no connection to the Mac") : hint)
                 .font(.caption)
                 .foregroundStyle(failedSend ? Theme.laser : .white.opacity(0.55))
         }

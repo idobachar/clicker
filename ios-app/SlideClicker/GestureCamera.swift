@@ -46,7 +46,7 @@ final class GestureCamera: NSObject, ObservableObject {
     private let videoQueue = DispatchQueue(label: "gesture.video", qos: .userInitiated)
     private let engine = GestureEngine()
     #if DEBUG
-    fileprivate let demoEngine = GestureEngine()
+    fileprivate let demoEngine = GestureEngine(settings: { var s = GestureSettings(); s.style = .raiseHand; return s }())
     #endif
     private let request = VNDetectHumanBodyPoseRequest()
     private let ciContext = CIContext(options: [.cacheIntermediates: false])
