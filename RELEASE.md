@@ -88,6 +88,32 @@
 **תוספת ל-App Review notes:**
 > Laser pointer (new in 1.1): hold the red "Laser" button on the iPhone and move the phone; a red dot is drawn on the Mac in a click-through overlay window above the slideshow. It uses Core Motion (no camera, no location) and does not move the system cursor. Requires the Mac app 1.1.
 
+## גרסה 1.2 (טיוטה): תנועות ידיים
+עדיין לא שוחררה.
+
+**מה כבר נבדק (8.12, iPhone 17 Pro, מצלמה קדמית, מרחק קצר):** המצלמה והזיהוי עובדים (15 פריימים בשנייה, המרצה מזוהה), החלקות ימינה שולחות "הבא". הבעיה שנמצאה: היד שחוזרת אחרי החלקה, אחרי שיצאה מהתמונה לשנייה־שתיים, שלחה "הקודם". תוקן, וההקלטה נשמרה כבדיקה (`Tests/recordings/real-front-camera-…json`).
+
+לפני שמגישים:
+1. לבדוק באולם: טווח זיהוי ב-2, 4 ו-6 מטר, באור רגיל ובחושך, עם המצלמה האחורית (כפתור "נתונים" על המסך). לבדוק גם החלקות שמאלה ("הקודם") ודיבור רגיל עם הידיים.
+2. להקליט כמה הרצאות לדוגמה (כפתור "הקלטה" על המסך, רק נקודות שלד; אפשר למשוך את הקבצים בכבל: `xcrun devicectl device copy from --domain-type appDataContainer --domain-identifier com.idobachar.slideclicker --source Documents …`), להריץ `ios-app/Tests/replay.sh <קובץ>`, ולכוונן ספים. הקלטה טובה עם `expected` נכנסת ל-`ios-app/Tests/recordings/` כבדיקה.
+3. להעלות `MARKETING_VERSION` ל-1.2 ואת `CURRENT_PROJECT_VERSION`, ולשחרר את שתי האפליקציות. האייפון עובד גם מול מק 1.1, אבל ההודעה על המסך מופיעה רק מגרסה 1.2 של המק.
+4. **קישורים בדף החנות של האייפון:** Support URL ו-Marketing URL בגרסה החדשה, ו-Privacy Policy ב-App Information, צריכים להיות `https://idobachar.github.io/clicker/` (ו-`…/privacy.html`). בגרסה 1.1 הם מפנים ל-`idobachartau.github.io`, שעובד רק בזכות ריפו ההפניה `idobacharTAU/clicker`. אחרי ש-1.2 באוויר אפשר להשאיר את ההפניה, ולא למחוק אותה לפני כן. במק זה כבר תוקן (9.12).
+5. צילום מסך חדש למסך התנועות (`-demoGestures YES` בבניית Debug מציג מרצה מדומה), ורק אחרי השחרור: כרטיס באתר.
+
+**מה חדש (iPhone):**
+> חדש: שליטה בתנועות ידיים (בטא). מעמידים את האייפון בצד כשהמצלמה מכוונת אליכם, ומחליקים יד באוויר ימינה לשקופית הבאה או שמאלה לקודמת. הזיהוי רץ רק על האייפון: שום תמונה לא נשמרת ולא נשלחת. רק המרצה נחשב, לא הקהל.
+
+**מה חדש (Mac):**
+> חדש: כשמחליפים שקופית בתנועת יד מהאייפון, מופיע לרגע סימן קטן בתחתית המסך כדי שתדעו שהתנועה נקלטה. אפשר לכבות אותו בחלון של קליקר.
+
+**שורה נוספת לתיאור בחנות:**
+> • תנועות ידיים: האייפון עומד בצד ומחליף שקופית בהחלקת יד באוויר, בלי להחזיק כלום
+
+**App Privacy:** נשאר "Data Not Collected". המצלמה מנותחת על המכשיר ולא נאסף ממנה מידע.
+
+**תוספת ל-App Review notes:**
+> Hand gestures (new in 1.2, beta): Settings → "Hand gesture control", or the ✋ button. The iPhone stands to the side with the camera on the presenter. Apple's Vision body-pose detection runs on-device; a quick sideways hand swipe in front of the body sends "next" (toward the presenter's right) or "previous" (toward the left) to the paired Mac over the local network, exactly like a button tap. Frames are analysed in memory and discarded; no photo, video or pose data is recorded or sent. The optional "Record poses" item saves skeleton points only (no images) to the app's own Documents folder, for the user to share if they choose. To try it without a second person: stand 2 m from the iPhone and sweep one hand quickly sideways at chest height.
+
 ## עדכון גרסה
 מעלים את `CURRENT_PROJECT_VERSION` ב-[project.yml](ios-app/project.yml) (ואת `MARKETING_VERSION` לגרסה חדשה), ומריצים שוב את שני הסקריפטים.
 

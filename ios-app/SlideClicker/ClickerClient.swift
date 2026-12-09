@@ -120,8 +120,10 @@ final class ClickerClient: ObservableObject {
     }
 
     /// Returns false if there is no live connection (the command was not sent). Call on the main thread.
+    /// `gesture`: the command came from a hand gesture; Macs that know protocol 4 also show a
+    /// short confirmation on screen. Older Macs get the plain command.
     @discardableResult
-    func send(_ command: String) -> Bool {
+    func send(_ command: String, gesture: Bool = false) -> Bool {
         guard case .connected = status else {
             refresh()
             return false
@@ -131,7 +133,8 @@ final class ClickerClient: ObservableObject {
                 self.scheduleReconnect(after: 0)
                 return
             }
-            connection.send(content: Data((command + "\n").utf8), completion: .contentProcessed { error in
+            let line = gesture && self.serverVersion >= ClickerProtocol.gestureVersion ? "gesture \(command)" : command
+            connection.send(content: Data((line + "\n").utf8), completion: .contentProcessed { error in
                 if error != nil { self.dropConnection() } // completion runs on `queue`
             })
         }
