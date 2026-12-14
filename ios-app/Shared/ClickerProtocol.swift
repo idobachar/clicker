@@ -13,15 +13,21 @@ import Foundation
 ///     Mac → iPhone   "screen <aspect>"       (width / height of the screen the dot is drawn on)
 ///     iPhone → Mac   "laser <x> <y>"         (0…1 from the top-left corner; shows / moves the dot)
 ///                    "laser-off"             (hides it; the Mac also hides it after a short silence)
+///   Version 4 adds hand gestures:
+///     iPhone → Mac   "gesture next" | "gesture prev"   (same as next / prev, plus a brief on-screen
+///                                                      confirmation, since the presenter is not
+///                                                      looking at the phone). Sent only to 4+ Macs.
 ///
 /// The shared secret never travels after pairing: each session proves it with
 /// HMAC-SHA256(secret, "slideclicker-auth:" + nonce + ":" + deviceID).
 enum ClickerProtocol {
     static let serviceType = "_slideclicker._tcp"
     static let defaultPort: UInt16 = 52345
-    static let version = 3
+    static let version = 4
     /// First protocol version with the laser pointer.
     static let laserVersion = 3
+    /// First protocol version that understands "gesture next|prev".
+    static let gestureVersion = 4
     static let codeLength = 6
 
     static func authProof(secretHex: String, nonceHex: String, deviceID: String) -> String? {

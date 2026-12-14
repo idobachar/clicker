@@ -10,8 +10,8 @@ settings:
     SWIFT_VERSION: "5.0"
     DEVELOPMENT_TEAM: 6R6WU3R8XA
     CODE_SIGN_STYLE: Automatic
-    MARKETING_VERSION: "1.1"
-    CURRENT_PROJECT_VERSION: "6"
+    MARKETING_VERSION: "1.2"
+    CURRENT_PROJECT_VERSION: "7"
 targets:
   # iPhone app (App Store). The personal build adds the "also when locked" mode:
   #   install-iphone.sh passes PERSONAL_BUILD + Personal/Info.plist.
@@ -39,9 +39,13 @@ targets:
         UIApplicationSupportsIndirectInputEvents: true
         NSLocalNetworkUsageDescription: "האפליקציה צריכה גישה לרשת המקומית כדי למצוא את המק ולשלוח לו פקודות מעבר שקופית."
         NSBonjourServices: ["_slideclicker._tcp"]
+        NSCameraUsageDescription: "במצב תנועות ידיים המצלמה מזהה תנועת יד כדי להחליף שקופית. הזיהוי רץ רק על האייפון, ושום תמונה לא נשמרת ולא נשלחת."
         CFBundleDevelopmentRegion: he
         UIUserInterfaceStyle: Dark
         ITSAppUsesNonExemptEncryption: false
+        # Pose recordings (skeleton points only) show up in the Files app.
+        UIFileSharingEnabled: true
+        LSSupportsOpeningDocumentsInPlace: true
 
   # Mac companion app (menu bar). Distributed outside the Mac App Store:
   # Developer ID signed + notarized, because it posts key events to other apps.

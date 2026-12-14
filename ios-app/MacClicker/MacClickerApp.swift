@@ -17,6 +17,7 @@ struct MacClickerApp: App {
                     #if DEBUG
                     DemoSnapshot.scheduleIfRequested()
                     DemoSnapshot.laserIfRequested(server.laser)
+                    DemoSnapshot.gestureBadgeIfRequested(server)
                     #endif
                 }
         }
@@ -49,6 +50,7 @@ struct ServerPanel: View {
             pairingCard
             devicesSection
             laserCard
+            gestureCard
             footer
         }
         .padding(16)
@@ -264,6 +266,29 @@ struct ServerPanel: View {
         .animation(.easeOut(duration: 0.2), value: server.laserEnabled)
     }
 
+    private var gestureCard: some View {
+        HStack(spacing: 10) {
+            Image(systemName: "hand.raised.fill")
+                .font(.system(size: 13))
+                .frame(width: 30, height: 30)
+                .background(Circle().fill(Theme.accent.opacity(0.18)))
+            VStack(alignment: .leading, spacing: 1) {
+                Text(L("אישור לתנועות ידיים", "Hand gesture badge")).font(.system(size: 13, weight: .semibold))
+                Text(L("סימן ✋ קטן על המסך לשנייה כשתנועת יד מהאייפון מחליפה שקופית. גם הקהל רואה אותו.", "A small ✋ on screen for a second when a hand gesture on the iPhone changes the slide. The audience sees it too."))
+                    .font(.system(size: 10))
+                    .fixedSize(horizontal: false, vertical: true)
+                    .foregroundStyle(.white.opacity(0.5))
+            }
+            Spacer()
+            Toggle("", isOn: $server.gestureBadgeEnabled)
+                .toggleStyle(.switch)
+                .controlSize(.small)
+                .labelsHidden()
+        }
+        .padding(12)
+        .glass(radius: 18)
+    }
+
     // MARK: Footer
 
     private var footer: some View {
@@ -373,6 +398,17 @@ extension LaserOverlay.Tint {
 /// writes the main window as PNG into the app's temporary directory.
 enum DemoSnapshot {
     /// `-demoLaserDot 1`: sweeps the dot across the screen, then saves the overlay as laser-dot.png.
+    /// `-demoGestureBadge 1`: shows the ✋ badge as if a gesture arrived, saves gesture-badge.png.
+    static func gestureBadgeIfRequested(_ server: ClickerServer) {
+        guard UserDefaults.standard.bool(forKey: "demoGestureBadge") else { return }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 2) {
+            server.gestureToast.show(next: true, on: server.laser.targetScreen())
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) {
+                if let window = NSApp.windows.first(where: { $0.level == .screenSaver && $0.isVisible }) { save(window, as: "gesture-badge.png") }
+            }
+        }
+    }
+
     static func laserIfRequested(_ laser: LaserOverlay) {
         guard UserDefaults.standard.bool(forKey: "demoLaserDot") else { return }
         var t = 0.0
