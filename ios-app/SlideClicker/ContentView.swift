@@ -725,7 +725,13 @@ struct CodeEntryView: View {
             Spacer()
         }
         .padding(24)
-        .onAppear { focused = true }
+        .onAppear {
+            focused = true
+            #if DEBUG
+            // Simulator screenshots: launch with -demoPairCode <code shown on the Mac>.
+            if let demo = UserDefaults.standard.string(forKey: "demoPairCode") { code = demo }
+            #endif
+        }
         .onChange(of: client.pairingError) { _, error in if error != nil { code = "" } }
     }
 

@@ -88,8 +88,9 @@
 **תוספת ל-App Review notes:**
 > Laser pointer (new in 1.1): hold the red "Laser" button on the iPhone and move the phone; a red dot is drawn on the Mac in a click-through overlay window above the slideshow. It uses Core Motion (no camera, no location) and does not move the system cursor. Requires the Mac app 1.1.
 
-## גרסה 1.2 (טיוטה): תנועות ידיים
-עדיין לא שוחררה.
+## גרסה 1.2: תנועות ידיים
+**14.12:** בנייה 7 של שתי האפליקציות הועלתה. אייפון 1.2 הוגש לבדיקה (קישורי החנות תוקנו, צילום מסך 6 = תנועות ידיים). DMG 1.2 ב-GitHub Releases. מק 1.2 יוגש ברגע שמק 1.1 יאושר (אי אפשר לפתוח גרסה חדשה בזמן שגרסה בבדיקה).
+הסקריפטים ב-`release/` משתמשים במפתח ה-API של App Store Connect (`~/.appstoreconnect/private_keys/AuthKey_<ID>.p8`) כשהוא קיים, להעלאה ול-notarization.
 
 **מה כבר נבדק (8.12, iPhone 17 Pro, מצלמה קדמית, מרחק קצר):** המצלמה והזיהוי עובדים (15 פריימים בשנייה, המרצה מזוהה), החלקות ימינה שולחות "הבא". הבעיה שנמצאה: היד שחוזרת אחרי החלקה, אחרי שיצאה מהתמונה לשנייה־שתיים, שלחה "הקודם". תוקן, וההקלטה נשמרה כבדיקה (`Tests/recordings/real-front-camera-…json`).
 

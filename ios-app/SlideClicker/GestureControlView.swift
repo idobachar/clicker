@@ -101,6 +101,9 @@ struct GestureControlView: View {
 
     private func startCamera() {
         guard camera.access == .granted else { return }
+        #if DEBUG
+        if UserDefaults.standard.bool(forKey: "demoGestures") { return }
+        #endif
         camera.start(position: position, zoom: zoom)
     }
 
