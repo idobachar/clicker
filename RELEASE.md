@@ -98,7 +98,7 @@
 1. לבדוק באולם: טווח זיהוי ב-2, 4 ו-6 מטר, באור רגיל ובחושך, עם המצלמה האחורית (כפתור "נתונים" על המסך). לבדוק גם החלקות שמאלה ("הקודם") ודיבור רגיל עם הידיים.
 2. להקליט כמה הרצאות לדוגמה (כפתור "הקלטה" על המסך, רק נקודות שלד; אפשר למשוך את הקבצים בכבל: `xcrun devicectl device copy from --domain-type appDataContainer --domain-identifier com.idobachar.slideclicker --source Documents …`), להריץ `ios-app/Tests/replay.sh <קובץ>`, ולכוונן ספים. הקלטה טובה עם `expected` נכנסת ל-`ios-app/Tests/recordings/` כבדיקה.
 3. להעלות `MARKETING_VERSION` ל-1.2 ואת `CURRENT_PROJECT_VERSION`, ולשחרר את שתי האפליקציות. האייפון עובד גם מול מק 1.1, אבל ההודעה על המסך מופיעה רק מגרסה 1.2 של המק.
-4. **קישורים בדף החנות של האייפון:** Support URL ו-Marketing URL בגרסה החדשה, ו-Privacy Policy ב-App Information, צריכים להיות `https://idobachar.github.io/clicker/` (ו-`…/privacy.html`). בגרסה 1.1 הם מפנים ל-`idobachartau.github.io`, שעובד רק בזכות ריפו ההפניה `idobacharTAU/clicker`. אחרי ש-1.2 באוויר אפשר להשאיר את ההפניה, ולא למחוק אותה לפני כן. במק זה כבר תוקן (9.12).
+4. **קישורים בדף החנות של האייפון:** Support URL ו-Marketing URL בגרסה החדשה, ו-Privacy Policy ב-App Information, צריכים להיות `https://idobachar.github.io/clicker/` (ו-`…/privacy.html`). בגרסה 1.1 הם מפנים ל-`idobachartau.github.io`, שעובד רק בזכות ריפו ההפניה `idobacharTAU/clicker`. **15.12:** אייפון 1.2 באוויר עם הכתובות החדשות, ושתי האפליקציות כבר לא מפנות ל-`idobachartau.github.io`. אפשר למחוק את ריפו ההפניה (צריך הרשאת `delete_repo` לחשבון `idobacharTAU`).
 5. צילום מסך חדש למסך התנועות (`-demoGestures YES` בבניית Debug מציג מרצה מדומה), ורק אחרי השחרור: כרטיס באתר.
 
 **מה חדש (iPhone):**
@@ -114,6 +114,13 @@
 
 **תוספת ל-App Review notes:**
 > Hand gestures (new in 1.2, beta): Settings → "Hand gesture control", or the ✋ button. The iPhone stands to the side with the camera on the presenter. Apple's Vision body-pose detection runs on-device; a quick sideways hand swipe in front of the body sends "next" (toward the presenter's right) or "previous" (toward the left) to the paired Mac over the local network, exactly like a button tap. Frames are analysed in memory and discarded; no photo, video or pose data is recorded or sent. The optional "Record poses" item saves skeleton points only (no images) to the app's own Documents folder, for the user to share if they choose. To try it without a second person: stand 2 m from the iPhone and sweep one hand quickly sideways at chest height.
+
+## גרסה 1.2.1: דף חנות באנגלית
+**15.12:** האפליקציה זמינה ב-174 מדינות, אבל דף החנות והאתר היו רק בעברית, כך שמי שמחפש באנגלית לא מוצא אותה. אין שינוי קוד, רק `MARKETING_VERSION` 1.2.1 ובנייה 8 (אי אפשר לפתוח גרסה חדשה בחנות בלי בנייה חדשה).
+- **אייפון 1.2.1:** נוספה לוקליזציה `en-US`: השם "Clicker: Presentation Remote" (השם עם המקף תפוס בחשבון אחר), כותרת משנה, תיאור, מילות מפתח וצילומי מסך באנגלית (`docs/screenshots/en/`, מוקטנים ל-1206×2622 לתא `APP_IPHONE_61`).
+- **מק 1.2:** הסקריפט שמגיש אותה אוטומטית (`~/.appstoreconnect/clicker/mac12.py`) מוסיף גם `en-US` ("Clicker for Mac – Slide Remote"). צילומי המסך של המק נשארים בעברית עד שיהיו באנגלית (החנות מציגה את צילומי השפה הראשית).
+- **אתר:** דף באנגלית ב-`docs/en/`, מתג שפה בשני הדפים, וכרטיס תנועות ידיים. כפתור המק מוביל ל-DMG עד שמק 1.1 תאושר. **כשהיא מאושרת:** להחזיר אותו ל-`https://apps.apple.com/app/id6843951250` בשני הדפים.
+- **צילומי מסך באנגלית:** שפת הסימולטור באנגלית (`simctl spawn … defaults write -g AppleLanguages -array en`, ואז reboot), אפליקציית המק ב-Debug עם `--args -demoServiceName "MacBook Pro" -demoPairingCode 482916`, ואפליקציית האייפון עם `-appLanguage en -demoPairCode 482916` להצמדה. אחר כך `-demoLaser YES -demoTimer YES`, ‏`-demoPointing YES` או `-demoGestures YES`. הקלדה בשדה הקוד דרך הסימולטור לא שולחת אותו, ולכן צריך את `-demoPairCode`.
 
 ## עדכון גרסה
 מעלים את `CURRENT_PROJECT_VERSION` ב-[project.yml](ios-app/project.yml) (ואת `MARKETING_VERSION` לגרסה חדשה), ומריצים שוב את שני הסקריפטים.
